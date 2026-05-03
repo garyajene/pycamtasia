@@ -21,6 +21,7 @@ import copy
 from dataclasses import dataclass
 import functools
 import json
+import sys
 from typing import TYPE_CHECKING, Any, TypeVar
 
 import jsonpatch
@@ -161,8 +162,8 @@ class ChangeHistory:
         """Approximate memory usage of stored patches in bytes."""
         total_size: int = 0
         for record in self._undo_stack + self._redo_stack:
-            total_size += len(json.dumps(record.forward_patch.patch).encode('utf-8'))
-            total_size += len(json.dumps(record.inverse_patch.patch).encode('utf-8'))
+            total_size += sys.getsizeof(record.forward_patch.patch)
+            total_size += sys.getsizeof(record.inverse_patch.patch)
         return total_size
 
 
