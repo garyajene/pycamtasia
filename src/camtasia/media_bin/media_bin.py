@@ -492,6 +492,7 @@ class MediaBin:
         if not file_path.exists():
             raise FileNotFoundError(file_path)
 
+        original_path = file_path
         if validate_format:
             file_path = _validate_media_format(
                 file_path, auto_convert=auto_convert,
@@ -542,6 +543,10 @@ class MediaBin:
             suffix += 1
         media_dir.mkdir(parents=True)
         dest = shutil.copy(file_path, media_dir)
+
+        # Clean up intermediate converted file (created by auto_convert)
+        if file_path != original_path:
+            file_path.unlink(missing_ok=True)
 
         next_media_id = self.next_id()
         rel_path = './' + str(Path(dest).relative_to(self._root_path))
