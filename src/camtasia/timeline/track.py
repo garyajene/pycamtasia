@@ -298,46 +298,74 @@ class Track:
         """Show this track's video."""
         self.video_hidden = False
 
-    # Convenience aliases (is_* style)
+    # Convenience aliases (is_* style) — deprecated
 
     @property
     def is_muted(self) -> bool:
-        """Alias for :attr:`audio_muted`."""
+        """Alias for :attr:`audio_muted`.
+
+        .. deprecated:: Use :attr:`audio_muted` instead.
+        """
+        import warnings
+        warnings.warn('is_muted is deprecated, use audio_muted instead', DeprecationWarning, stacklevel=2)
         return self.audio_muted
 
     @is_muted.setter
     def is_muted(self, value: bool) -> None:
         """Set the audio muted state via the is_muted alias."""
+        import warnings
+        warnings.warn('is_muted is deprecated, use audio_muted instead', DeprecationWarning, stacklevel=2)
         self.audio_muted = value
 
     @property
     def is_hidden(self) -> bool:
-        """Alias for :attr:`video_hidden`."""
+        """Alias for :attr:`video_hidden`.
+
+        .. deprecated:: Use :attr:`video_hidden` instead.
+        """
+        import warnings
+        warnings.warn('is_hidden is deprecated, use video_hidden instead', DeprecationWarning, stacklevel=2)
         return self.video_hidden
 
     @is_hidden.setter
     def is_hidden(self, value: bool) -> None:
         """Set the video hidden state via the is_hidden alias."""
+        import warnings
+        warnings.warn('is_hidden is deprecated, use video_hidden instead', DeprecationWarning, stacklevel=2)
         self.video_hidden = value
 
     @property
     def is_solo(self) -> bool:
-        """Alias for :attr:`solo`."""
+        """Alias for :attr:`solo`.
+
+        .. deprecated:: Use :attr:`solo` instead.
+        """
+        import warnings
+        warnings.warn('is_solo is deprecated, use solo instead', DeprecationWarning, stacklevel=2)
         return self.solo
 
     @is_solo.setter
     def is_solo(self, value: bool) -> None:
         """Set the solo state via the is_solo alias."""
+        import warnings
+        warnings.warn('is_solo is deprecated, use solo instead', DeprecationWarning, stacklevel=2)
         self.solo = value
 
     @property
     def is_magnetic(self) -> bool:
-        """Alias for :attr:`magnetic`."""
+        """Alias for :attr:`magnetic`.
+
+        .. deprecated:: Use :attr:`magnetic` instead.
+        """
+        import warnings
+        warnings.warn('is_magnetic is deprecated, use magnetic instead', DeprecationWarning, stacklevel=2)
         return self.magnetic
 
     @is_magnetic.setter
     def is_magnetic(self, value: bool) -> None:
         """Set the magnetic state via the is_magnetic alias."""
+        import warnings
+        warnings.warn('is_magnetic is deprecated, use magnetic instead', DeprecationWarning, stacklevel=2)
         self.magnetic = value
 
     @property
