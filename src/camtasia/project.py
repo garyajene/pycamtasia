@@ -954,7 +954,7 @@ class Project:
         return replacement_count
 
     @staticmethod
-    def _flatten_parameters(obj: Any) -> None:
+    def _flatten_parameters(obj: Any) -> list[tuple[dict, str, dict]]:
         """Convert parameter dicts without keyframes to bare defaultValues.
 
         Camtasia v10 saves parameters as scalar values when there are no
@@ -962,21 +962,38 @@ class Project:
         ``{"type": ..., "defaultValue": X, ...}`` with just ``X`` when
         the dict has no ``"keyframes"`` key.  Dicts that also carry a
         ``"name"`` key (effectDef entries) are left untouched.
+
+        Returns a list of (parent_dict, key, original_value) tuples that
+        can be passed to ``_unflatten_parameters`` to restore the original
+        state.
         """
-        if isinstance(obj, dict):
-            for key in list(obj):
-                val = obj[key]
-                if (isinstance(val, dict)
-                        and 'type' in val and 'defaultValue' in val
-                        and 'name' not in val and 'keyframes' not in val
-                        and 'interp' not in val and 'uiHints' not in val
-                        and 'valueBounds' not in val):
-                    obj[key] = val['defaultValue']
-                else:
-                    Project._flatten_parameters(val)
-        elif isinstance(obj, list):
-            for item in obj:
-                Project._flatten_parameters(item)
+        undos: list[tuple[dict, str, dict]] = []
+
+        def _walk(node: Any) -> None:
+            if isinstance(node, dict):
+                for key in list(node):
+                    val = node[key]
+                    if (isinstance(val, dict)
+                            and 'type' in val and 'defaultValue' in val
+                            and 'name' not in val and 'keyframes' not in val
+                            and 'interp' not in val and 'uiHints' not in val
+                            and 'valueBounds' not in val):
+                        undos.append((node, key, val))
+                        node[key] = val['defaultValue']
+                    else:
+                        _walk(val)
+            elif isinstance(node, list):
+                for item in node:
+                    _walk(item)
+
+        _walk(obj)
+        return undos
+
+    @staticmethod
+    def _unflatten_parameters(undos: list[tuple[dict, str, dict]]) -> None:
+        """Restore parameter dicts that were flattened by _flatten_parameters."""
+        for parent, key, original in reversed(undos):
+            parent[key] = original
 
     def validate(self) -> list[ValidationIssue]:
         """Check for common project issues.
@@ -1139,14 +1156,16 @@ class Project:
                 if issue.level == 'error':
                     warnings.warn(f'[{issue.level}] {issue.message}', stacklevel=2)
 
-        save_data = copy.deepcopy(self._data)
-        self._flatten_parameters(save_data)
+        save_data = self._data
+        undos = self._flatten_parameters(save_data)
 
         # Step 1: Standard pretty-print, preserving extreme floats
         # Python converts -1.79769e+308 to -inf during json.loads, then
         # json.dumps writes -Infinity which Camtasia cannot parse.
         text = json.dumps(save_data, indent=2, ensure_ascii=False,
                           allow_nan=True)
+        # Restore flattened parameters so self._data is unchanged
+        self._unflatten_parameters(undos)
         # Replace -Infinity/Infinity/NaN with the original extreme values
         # Use a regex that skips quoted strings to avoid corrupting filenames
         # Short-circuit: only run the expensive regex if special values exist
