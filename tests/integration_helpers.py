@@ -37,6 +37,9 @@ CAMTASIA_BIN = CAMTASIA_APP / 'Contents/MacOS/Camtasia'
 # Camtasia is single-instance on macOS; running multiple copies via
 # subprocess + pkill leads to flaky tests. filelock guarantees
 # one-at-a-time without forcing everything else to run serially.
+# The lock file persists intentionally — filelock handles stale locks
+# gracefully, and removing it between sessions could race with another
+# test process that just acquired it.
 _CAMTASIA_LOCK = Path('/tmp/pycamtasia_integration.lock')
 
 
