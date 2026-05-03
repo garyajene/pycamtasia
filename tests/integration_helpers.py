@@ -40,6 +40,9 @@ CAMTASIA_BIN = CAMTASIA_APP / 'Contents/MacOS/Camtasia'
 # The lock file persists intentionally — filelock handles stale locks
 # gracefully, and removing it between sessions could race with another
 # test process that just acquired it.
+# NOTE: This path assumes all test workers share a filesystem (single
+# machine). Per D-010, integration tests run serially with xdist
+# disabled, so cross-machine distribution is not a concern.
 _CAMTASIA_LOCK = Path('/tmp/pycamtasia_integration.lock')
 
 
