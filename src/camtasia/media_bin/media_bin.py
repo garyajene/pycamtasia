@@ -40,8 +40,19 @@ class Media:
 
     @property
     def source(self) -> Path:
-        """Relative path to the media file within the project bundle."""
-        return Path(self._data["src"])
+        """Relative path to the media file within the project bundle.
+
+        Raises:
+            ValueError: If the stored path is absolute or contains ``..``
+                components (potential path traversal from untrusted JSON).
+        """
+        raw = self._data["src"]
+        p = Path(raw)
+        if p.is_absolute() or '..' in p.parts:
+            raise ValueError(
+                f"Unsafe media source path in project JSON: {raw!r}"
+            )
+        return p
 
     @property
     def identity(self) -> str:
