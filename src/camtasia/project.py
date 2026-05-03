@@ -2780,7 +2780,10 @@ class Project:
 
         # Convert to WAV
         wav_path = self.convert_audio_to_wav(input_p, sample_rate=sample_rate)
-        return self.import_media(wav_path)
+        try:
+            return self.import_media(wav_path)
+        finally:
+            wav_path.unlink(missing_ok=True)
 
     def build_from_screenplay_file(
         self,
