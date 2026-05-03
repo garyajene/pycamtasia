@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from fractions import Fraction
 from importlib import resources as importlib_resources
 import json
 import threading
@@ -42,7 +41,7 @@ def _get_tracks(data: dict) -> list:
     """Extract top-level tracks from project data, safely handling empty scenes."""
     cached = data.get('_cached_tracks')
     if cached is not None:
-        return cached
+        return cached  # type: ignore[no-any-return]
     scenes = data.get('timeline', {}).get('sceneTrack', {}).get('scenes', [{}])
     if not scenes:
         return []
