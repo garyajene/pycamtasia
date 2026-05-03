@@ -273,3 +273,32 @@ class TestDiffMethodRenames:
             warnings.simplefilter('always')
             project.diff_from(project)
             assert any(issubclass(x.category, DeprecationWarning) for x in w)
+
+
+# ── REV-api_consistency-015: batch operation naming ──────────────
+
+
+class TestBatchOperationRenames:
+    """scale_all → scale_to_all, move_all → move_by_all."""
+
+    def test_scale_to_all_exists(self):
+        from camtasia.operations.batch import scale_to_all
+        assert callable(scale_to_all)
+
+    def test_move_by_all_exists(self):
+        from camtasia.operations.batch import move_by_all
+        assert callable(move_by_all)
+
+    def test_scale_all_emits_deprecation(self):
+        from camtasia.operations.batch import scale_all
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter('always')
+            scale_all([], 1.0)
+            assert any(issubclass(x.category, DeprecationWarning) for x in w)
+
+    def test_move_all_emits_deprecation(self):
+        from camtasia.operations.batch import move_all
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter('always')
+            move_all([], dx=1.0)
+            assert any(issubclass(x.category, DeprecationWarning) for x in w)
