@@ -2756,7 +2756,7 @@ class Project:
         self,
         audio_path: str | Path,
         sample_rate: int = 48000,
-    ) -> Any:
+    ) -> Media:
         """Convert audio to WAV (if needed) and import into the project.
 
         Automatically converts compressed audio formats to PCM WAV

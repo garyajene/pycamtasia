@@ -148,3 +148,17 @@ class TestMediaTypeUpperSnakeCase:
         assert MediaType.Video is MediaType.VIDEO
         assert MediaType.Image is MediaType.IMAGE
         assert MediaType.Audio is MediaType.AUDIO
+
+
+# ── REV-api_consistency-004: import_and_convert_audio return type ─
+
+
+def test_import_and_convert_audio_return_annotation():
+    """import_and_convert_audio should declare -> Media, not -> Any."""
+    import typing
+
+    from camtasia.media_bin.media_bin import Media
+    from camtasia.project import Project
+
+    hints = typing.get_type_hints(Project.import_and_convert_audio)
+    assert hints['return'] is Media
