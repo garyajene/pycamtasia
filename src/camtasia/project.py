@@ -1047,16 +1047,11 @@ class Project:
         except (TypeError, KeyError, AttributeError) as exc:
             issues.append(ValidationIssue('error', f'Corrupted project structure: {exc}'))
 
-        # Overlapping clips
-        try:
-            for track in self.timeline.tracks:
-                for clip_a_id, clip_b_id in track.overlaps():
-                    issues.append(ValidationIssue(
-                        'warning',
-                        f'Overlapping clips on track {track.name!r}: clip {clip_a_id} and clip {clip_b_id}',
-                    ))
+        # Overlapping clips — already checked by _check_clip_overlap_on_track
+        # in validate_all() above; no need to duplicate via track.overlaps().
 
-            # Orphaned media
+        # Orphaned media
+        try:
             for media in media_bin_iter:
                 if media.id not in referenced_ids:
                     issues.append(ValidationIssue('warning', f'Orphaned media not used by any clip: {media.source}', media.id))
