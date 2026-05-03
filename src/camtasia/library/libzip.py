@@ -35,6 +35,9 @@ def _is_safe_relative_path(p: str) -> bool:
     return '..' not in path.parts
 
 
+_MAX_ZIP_ENTRY_SIZE = 100 * 1024 * 1024  # 100 MB
+
+
 def import_libzip(
     path: Path,
     *,
@@ -68,6 +71,9 @@ def import_libzip(
         target_library = Library(path.stem)
 
     with zipfile.ZipFile(path, "r") as zf:
+        info = zf.getinfo("manifest.json")
+        if info.file_size > _MAX_ZIP_ENTRY_SIZE:
+            raise ValueError(f"manifest.json exceeds size limit ({info.file_size} > {_MAX_ZIP_ENTRY_SIZE})")
         manifest_data = json.loads(zf.read("manifest.json"))
         for entry in manifest_data.get("assets", []):
             entry_file = entry["file"]
@@ -75,6 +81,9 @@ def import_libzip(
                 raise ValueError(
                     f"Unsafe path in libzip manifest: {entry_file!r}"
                 )
+            entry_info = zf.getinfo(entry_file)
+            if entry_info.file_size > _MAX_ZIP_ENTRY_SIZE:
+                raise ValueError(f"{entry_file!r} exceeds size limit ({entry_info.file_size} > {_MAX_ZIP_ENTRY_SIZE})")
             asset_data = json.loads(zf.read(entry_file))
             thumbnail_raw = asset_data.get("thumbnail")
             if thumbnail_raw and not _is_safe_relative_path(thumbnail_raw):
