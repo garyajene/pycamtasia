@@ -70,14 +70,14 @@ class TestRemoveOrphanedMedia:
                               'bitDepth': 0, 'numChannels': 0}],
         })
         count = project.remove_orphaned_media()
-        assert count == 1
+        assert count == [9999]
         remaining_ids = [e['id'] for e in project._data['sourceBin']]
         assert 9999 not in remaining_ids
 
     def test_returns_zero_when_nothing_orphaned(self, project):
         # Empty project has no media at all
         project._data['sourceBin'] = []
-        assert project.remove_orphaned_media() == 0
+        assert project.remove_orphaned_media() == []
 
     def test_keeps_referenced_media(self, project):
         # Add a media entry and a clip that references it

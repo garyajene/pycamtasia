@@ -239,3 +239,12 @@ class TestInfoDeprecation:
         for key in ('file_path', 'version', 'frame_rate', 'sample_rate',
                      'authoring_client', 'has_screen_recording', 'validation_issues'):
             assert key in stats, f'statistics() missing key: {key}'
+
+
+# ── REV-api_consistency-013: remove_orphaned_media returns list[int] ──
+
+
+def test_remove_orphaned_media_returns_list(project: Project):
+    """remove_orphaned_media should return list of removed IDs, not int."""
+    result = project.remove_orphaned_media()
+    assert isinstance(result, list)

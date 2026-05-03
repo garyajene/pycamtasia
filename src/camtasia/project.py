@@ -3026,14 +3026,14 @@ class Project:
             track.audio_muted = track.name != track_name
         return True
 
-    def remove_orphaned_media(self) -> int:
+    def remove_orphaned_media(self) -> list[int]:
         """Remove media bin entries not referenced by any clip.
 
         Returns:
-            Number of media entries removed.
+            List of removed media IDs.
         """
         from camtasia.operations.cleanup import remove_orphaned_media as _remove
-        return len(_remove(self))
+        return _remove(self)
 
     def health_report(self) -> str:
         """Generate a comprehensive project health report."""
