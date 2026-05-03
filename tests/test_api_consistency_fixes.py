@@ -201,3 +201,18 @@ class TestTrackNotFoundRaisesKeyError:
         import pytest
         with pytest.raises(KeyError):
             project.solo_track('NoSuchTrack')
+
+
+# ── REV-api_consistency-010: total_duration_seconds deprecation ──
+
+
+def test_total_duration_seconds_emits_deprecation(project: Project):
+    """Project.total_duration_seconds() should emit DeprecationWarning."""
+    with warnings.catch_warnings(record=True) as w:
+        warnings.simplefilter('always')
+        project.total_duration_seconds()
+        assert any(
+            issubclass(x.category, DeprecationWarning)
+            and 'duration_seconds' in str(x.message)
+            for x in w
+        )

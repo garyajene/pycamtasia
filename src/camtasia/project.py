@@ -599,7 +599,7 @@ class Project:
     @property
     def duration_seconds(self) -> float:
         """Total project duration in seconds."""
-        return self.total_duration_seconds()
+        return self.timeline.total_duration_seconds()
 
     @property
     def duration_formatted(self) -> str:
@@ -1507,7 +1507,7 @@ class Project:
         lines = [
             f'Project: {self.file_path.name}',
             f'Canvas: {self.width}x{self.height} @ {self.frame_rate}fps',
-            f'Duration: {self.total_duration_seconds():.1f}s',
+            f'Duration: {self.duration_seconds:.1f}s',
             f'Tracks: {self.timeline.track_count} ({len(self.timeline.tracks_with_clips)} with clips)',
             f'Clips: {self.timeline.total_clip_count}',
             f'Media: {self.media_count} items',
@@ -1526,9 +1526,18 @@ class Project:
     def total_duration_seconds(self) -> float:
         """Total timeline duration in seconds.
 
+        .. deprecated::
+            Use the :attr:`duration_seconds` property instead.
+
         Returns:
             Duration in seconds, delegated to the timeline.
         """
+        import warnings
+        warnings.warn(
+            'total_duration_seconds() is deprecated, use the duration_seconds property instead',
+            DeprecationWarning,
+            stacklevel=2,
+        )
         return self.timeline.total_duration_seconds()
 
     def export_frame(

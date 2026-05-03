@@ -103,7 +103,7 @@ def _build_timeline_data(
     return {
         'version': '1.1',
         'canvas': {'width': project.width, 'height': project.height},
-        'duration_seconds': round(project.total_duration_seconds(), 3),
+        'duration_seconds': round(project.duration_seconds, 3),
         'tracks': tracks,
         'markers': markers,
     }
