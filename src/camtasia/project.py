@@ -2543,6 +2543,11 @@ class Project:
 
         Creates a full-screen text callout that serves as a visual
         separator between sections of the video.
+
+        .. note::
+            This method also adds a timeline marker at ``at_seconds``
+            with the divider's title text. To add a divider without a
+            marker, use :meth:`add_title_card` directly.
         """
         track = self.timeline.get_or_create_track(track_name)
         callout = track.add_callout(
