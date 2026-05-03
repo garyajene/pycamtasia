@@ -319,3 +319,29 @@ def test_add_title_card_config_params_keyword_only():
     assert 'track_name' in kw_only
     assert 'font_size' in kw_only
     assert 'fade_seconds' in kw_only
+
+
+# ── REV-api_consistency-019: add_section_divider start_seconds ───
+
+
+class TestSectionDividerStartSeconds:
+    """add_section_divider should use start_seconds, not at_seconds."""
+
+    def test_start_seconds_works(self, project: Project):
+        clip = project.add_section_divider('Test', start_seconds=5.0)
+        assert clip is not None
+
+    def test_at_seconds_emits_deprecation(self, project: Project):
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter('always')
+            project.add_section_divider('Test', at_seconds=5.0)
+            assert any(
+                issubclass(x.category, DeprecationWarning)
+                and 'start_seconds' in str(x.message)
+                for x in w
+            )
+
+    def test_missing_start_seconds_raises(self, project: Project):
+        import pytest
+        with pytest.raises(TypeError, match='start_seconds'):
+            project.add_section_divider('Test')

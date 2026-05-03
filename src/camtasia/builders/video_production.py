@@ -132,7 +132,7 @@ class VideoProductionBuilder:
 
         for section in self._sections:
             cursor = p.duration_seconds
-            p.add_section_divider(section.name, at_seconds=cursor)
+            p.add_section_divider(section.name, start_seconds=cursor)
 
             if section.voiceover:
                 p.add_voiceover_sequence_v2(

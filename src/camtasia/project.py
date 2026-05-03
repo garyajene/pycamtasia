@@ -2534,10 +2534,12 @@ class Project:
     def add_section_divider(
         self,
         title_text: str,
-        at_seconds: float,
+        start_seconds: float | None = None,
         duration_seconds: float = 3.0,
         track_name: str = 'Section Dividers',
         fade_seconds: float = 0.5,
+        *,
+        at_seconds: float | None = None,
     ) -> BaseClip:
         """Add a section divider title card at the specified time.
 
@@ -2545,13 +2547,29 @@ class Project:
         separator between sections of the video.
 
         .. note::
-            This method also adds a timeline marker at ``at_seconds``
+            This method also adds a timeline marker at ``start_seconds``
             with the divider's title text. To add a divider without a
             marker, use :meth:`add_title_card` directly.
+
+        Args:
+            title_text: The divider text.
+            start_seconds: Timeline position in seconds.
+            at_seconds: Deprecated alias for *start_seconds*.
         """
+        if at_seconds is not None:
+            import warnings
+            warnings.warn(
+                'at_seconds is deprecated, use start_seconds instead',
+                DeprecationWarning,
+                stacklevel=2,
+            )
+            if start_seconds is None:
+                start_seconds = at_seconds
+        if start_seconds is None:
+            raise TypeError('add_section_divider() missing required argument: start_seconds')
         track = self.timeline.get_or_create_track(track_name)
         callout = track.add_callout(
-            title_text, at_seconds, duration_seconds,
+            title_text, start_seconds, duration_seconds,
             font_size=48.0,
         )
         if fade_seconds > 0:
@@ -2559,7 +2577,7 @@ class Project:
             callout.fade_out(fade_seconds)
         # Add a marker at this section
         from camtasia.timing import seconds_to_ticks
-        self.timeline.markers.add(title_text, seconds_to_ticks(at_seconds))
+        self.timeline.markers.add(title_text, seconds_to_ticks(start_seconds))
         return callout
 
     def add_end_card(
