@@ -1121,17 +1121,23 @@ class Project:
                 track._data['medias'] = [m for m in track._data['medias'] if id(m) not in to_remove]
         return fixes_applied
 
-    def save(self) -> None:
+    def save(self, *, validate: bool = True) -> None:
         """Write the current project state to disk.
+
+        Args:
+            validate: If True (default), run advisory validation and warn
+                on errors before saving. Set to False to skip validation
+                for faster saves. Per D-003, validation never blocks saving.
 
         Matches Camtasia's ``NSJSONSerialization`` JSON formatting to
         avoid parser crashes with ``.trec`` screen recordings.
         """
         import re
 
-        for issue in self.validate():
-            if issue.level == 'error':
-                warnings.warn(f'[{issue.level}] {issue.message}', stacklevel=2)
+        if validate:
+            for issue in self.validate():
+                if issue.level == 'error':
+                    warnings.warn(f'[{issue.level}] {issue.message}', stacklevel=2)
 
         save_data = copy.deepcopy(self._data)
         self._flatten_parameters(save_data)
