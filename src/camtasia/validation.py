@@ -413,13 +413,13 @@ def _check_clip_overlap_on_track(data: dict[str, Any]) -> list[ValidationIssue]:
     for ti, track in enumerate(_get_tracks(data)):
         medias = sorted(
             track.get('medias', []),
-            key=lambda m: int(Fraction(str(m.get('start', 0)))),
+            key=lambda m: int(m.get('start', 0)),
         )
         for i in range(len(medias) - 1):
             a = medias[i]
             b = medias[i + 1]
-            a_end = int(Fraction(str(a.get('start', 0)))) + int(Fraction(str(a.get('duration', 0))))
-            b_start = int(Fraction(str(b.get('start', 0))))
+            a_end = int(a.get('start', 0)) + int(a.get('duration', 0))
+            b_start = int(b.get('start', 0))
             if a_end > b_start:
                 issues.append(ValidationIssue(
                     'warning',
