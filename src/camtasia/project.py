@@ -7,6 +7,7 @@ import copy
 from fractions import Fraction
 from importlib import resources as importlib_resources
 import json
+import os
 from pathlib import Path
 import shutil
 from typing import TYPE_CHECKING, Any, ClassVar, cast
@@ -1202,9 +1203,11 @@ class Project:
         # Step 5: Add trailing space after commas at end of lines
         text = re.sub(r',\n', ', \n', text)
 
-        with self._project_file.open(mode='wt', encoding=self._encoding) as handle:
-            handle.write(text)
-            handle.write('\n')
+        # Atomic write: write to temp file then rename into place
+        target = self._project_file
+        tmp = target.with_suffix('.tscproj.tmp')
+        tmp.write_text(text + '\n', encoding=self._encoding)
+        os.replace(str(tmp), str(target))
 
     # ------------------------------------------------------------------
     # L2 convenience methods
