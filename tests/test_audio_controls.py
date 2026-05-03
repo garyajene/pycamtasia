@@ -1,4 +1,5 @@
 """Tests for Project.normalize_audio, mute_track, and solo_track."""
+import pytest
 
 
 class TestNormalizeAudio:
@@ -58,7 +59,8 @@ class TestMuteTrack:
         assert track.audio_muted is True
 
     def test_mute_nonexistent_track(self, project):
-        assert project.mute_track('NoSuchTrack') is False
+        with pytest.raises(KeyError, match='Track not found'):
+            project.mute_track('NoSuchTrack')
 
     def test_mute_is_idempotent(self, project):
         project.timeline.get_or_create_track('Music')
@@ -81,7 +83,8 @@ class TestSoloTrack:
                 assert track.audio_muted is True
 
     def test_solo_nonexistent_track(self, project):
-        assert project.solo_track('Ghost') is False
+        with pytest.raises(KeyError, match='Track not found'):
+            project.solo_track('Ghost')
 
     def test_solo_unmutes_target_mutes_others(self, project):
         project.timeline.get_or_create_track('Solo')

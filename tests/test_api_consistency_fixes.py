@@ -179,3 +179,25 @@ class TestFindMediaBySuffixDeprecation:
                 and 'find_media_by_extension' in str(x.message)
                 for x in w
             )
+
+
+# ── REV-api_consistency-009: track-not-found raises KeyError ─────
+
+
+class TestTrackNotFoundRaisesKeyError:
+    """All track-by-name methods should raise KeyError on missing track."""
+
+    def test_remove_track_by_name_raises(self, project: Project):
+        import pytest
+        with pytest.raises(KeyError):
+            project.remove_track_by_name('NoSuchTrack')
+
+    def test_mute_track_raises(self, project: Project):
+        import pytest
+        with pytest.raises(KeyError):
+            project.mute_track('NoSuchTrack')
+
+    def test_solo_track_raises(self, project: Project):
+        import pytest
+        with pytest.raises(KeyError):
+            project.solo_track('NoSuchTrack')

@@ -544,13 +544,16 @@ class Project:
             track_name: Display name of the track to remove.
 
         Returns:
-            True if a matching track was found and removed, False otherwise.
+            True if a matching track was found and removed.
+
+        Raises:
+            KeyError: If no track with the given name exists.
         """
         for track in self.timeline.tracks:
             if track.name == track_name:
                 self.timeline.remove_track(track.index)
                 return True
-        return False
+        raise KeyError(f'Track not found: {track_name}')
 
     @property
     def clip_count(self) -> int:
@@ -2716,10 +2719,14 @@ class Project:
         return count
 
     def mute_track(self, track_name: str) -> bool:
-        """Mute a track by name. Returns True if found."""
+        """Mute a track by name. Returns True if found.
+
+        Raises:
+            KeyError: If no track with the given name exists.
+        """
         track = self.timeline.find_track_by_name(track_name)
         if track is None:
-            return False
+            raise KeyError(f'Track not found: {track_name}')
         track.audio_muted = True
         return True
 
@@ -2990,10 +2997,14 @@ class Project:
         return count
 
     def solo_track(self, track_name: str) -> bool:
-        """Solo a track by name (mute all others). Returns True if found."""
+        """Solo a track by name (mute all others). Returns True if found.
+
+        Raises:
+            KeyError: If no track with the given name exists.
+        """
         target = self.timeline.find_track_by_name(track_name)
         if target is None:
-            return False
+            raise KeyError(f'Track not found: {track_name}')
         for track in self.timeline.tracks:
             track.audio_muted = track.name != track_name
         return True
