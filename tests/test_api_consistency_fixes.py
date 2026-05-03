@@ -162,3 +162,20 @@ def test_import_and_convert_audio_return_annotation():
 
     hints = typing.get_type_hints(Project.import_and_convert_audio)
     assert hints['return'] is Media
+
+
+# ── REV-api_consistency-007: find_media_by_suffix deprecation ────
+
+
+class TestFindMediaBySuffixDeprecation:
+    """find_media_by_suffix should emit DeprecationWarning."""
+
+    def test_emits_deprecation_warning(self, project: Project):
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter('always')
+            project.find_media_by_suffix('.png')
+            assert any(
+                issubclass(x.category, DeprecationWarning)
+                and 'find_media_by_extension' in str(x.message)
+                for x in w
+            )

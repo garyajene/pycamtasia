@@ -1602,12 +1602,22 @@ class Project:
     def find_media_by_suffix(self, suffix: str) -> list[Media]:
         """Return all media entries whose source path ends with *suffix*.
 
+        .. deprecated::
+            Use :meth:`find_media_by_extension` instead, which normalizes
+            case and strips leading dots for safer matching.
+
         Args:
             suffix: Extension or suffix to match (e.g. ``'.png'``).
 
         Returns:
             List of matching Media entries.
         """
+        import warnings
+        warnings.warn(
+            'find_media_by_suffix is deprecated, use find_media_by_extension instead',
+            DeprecationWarning,
+            stacklevel=2,
+        )
         return [m for m in self.media_bin if str(m.source).endswith(suffix)]
 
     def find_media_by_extension(self, ext: str) -> list[Media]:
@@ -1636,7 +1646,7 @@ class Project:
         Returns:
             The created clip.
         """
-        existing = self.find_media_by_suffix('.tscshadervid')
+        existing = self.find_media_by_extension('tscshadervid')
         if existing:
             # Only reuse if it's a 2-color gradient shader (has Color0/Color1 effectDef)
             gradient_media = None
@@ -1824,7 +1834,7 @@ class Project:
         Returns:
             The created video clip.
         """
-        existing = self.find_media_by_suffix('.tscshadervid')
+        existing = self.find_media_by_extension('tscshadervid')
         if existing:
             # Only reuse if it's NOT a 2-color gradient (i.e. not Color0/Color1 only)
             shader_media = None
