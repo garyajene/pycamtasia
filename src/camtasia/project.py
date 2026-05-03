@@ -1077,7 +1077,7 @@ class Project:
         structure matches the schema derived from 93 TechSmith sample projects.
         """
         return validate_against_schema(self._data)
-    def validate_and_report(self) -> str:
+    def validation_report(self) -> str:
         """Run validation and return a human-readable report."""
         validation_issues: list[ValidationIssue] = self.validate()
         if not validation_issues:
@@ -1086,6 +1086,19 @@ class Project:
         for issue in validation_issues:
             report_lines.append(f'  [{issue.level}] {issue.message}')
         return '\n'.join(report_lines)
+
+    def validate_and_report(self) -> str:
+        """Run validation and return a human-readable report.
+
+        .. deprecated:: Use :meth:`validation_report` instead.
+        """
+        import warnings
+        warnings.warn(
+            'validate_and_report() is deprecated, use validation_report() instead',
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return self.validation_report()
 
     def repair(self) -> dict[str, int]:
         """Remove stale transitions and fix clip overlaps. Returns counts of fixes applied."""

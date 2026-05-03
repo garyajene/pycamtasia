@@ -345,3 +345,24 @@ class TestSectionDividerStartSeconds:
         import pytest
         with pytest.raises(TypeError, match='start_seconds'):
             project.add_section_divider('Test')
+
+
+# ── REV-api_consistency-020: validate_and_report → validation_report ──
+
+
+class TestValidationReportRename:
+    """validate_and_report → validation_report."""
+
+    def test_validation_report_exists(self, project: Project):
+        result = project.validation_report()
+        assert isinstance(result, str)
+
+    def test_validate_and_report_emits_deprecation(self, project: Project):
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter('always')
+            project.validate_and_report()
+            assert any(
+                issubclass(x.category, DeprecationWarning)
+                and 'validation_report' in str(x.message)
+                for x in w
+            )
