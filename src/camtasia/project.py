@@ -1405,6 +1405,8 @@ class Project:
         all_clips_list = [(t, c) for t, c in self.all_clips]
         total_effects: int = sum(len(c._data.get('effects', [])) for _, c in all_clips_list)
         total_transitions: int = self.timeline.total_transition_count
+        from camtasia.timeline.clips.group import Group
+        group_count: int = sum(1 for _, c in all_clips_list if isinstance(c, Group))
         return {
             'title': self.title,
             'duration_seconds': self.duration_seconds,
@@ -1412,7 +1414,7 @@ class Project:
             'resolution': f'{self.width}x{self.height}',
             'track_count': self.track_count,
             'clip_count': self.clip_count,
-            'group_count': self.group_count,
+            'group_count': group_count,
             'effect_count': total_effects,
             'transition_count': total_transitions,
             'media_count': len(list(self.media_bin)),
