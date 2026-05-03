@@ -2228,6 +2228,7 @@ class Project:
         title_text: str,
         start_seconds: float = 0.0,
         duration_seconds: float = 5.0,
+        *,
         track_name: str = 'Titles',
         font_name: str = 'Helvetica Neue',
         font_weight: str = 'Bold',

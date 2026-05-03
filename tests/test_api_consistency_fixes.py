@@ -302,3 +302,20 @@ class TestBatchOperationRenames:
             warnings.simplefilter('always')
             move_all([], dx=1.0)
             assert any(issubclass(x.category, DeprecationWarning) for x in w)
+
+
+# ── REV-api_consistency-017: add_title_card keyword-only ─────────
+
+
+def test_add_title_card_config_params_keyword_only():
+    """add_title_card config params after duration_seconds must be keyword-only."""
+    import inspect
+
+    from camtasia.project import Project
+    sig = inspect.signature(Project.add_title_card)
+    params = list(sig.parameters.values())
+    # Find the * separator — params after it should be KEYWORD_ONLY
+    kw_only = [p.name for p in params if p.kind == inspect.Parameter.KEYWORD_ONLY]
+    assert 'track_name' in kw_only
+    assert 'font_size' in kw_only
+    assert 'fade_seconds' in kw_only
