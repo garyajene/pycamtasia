@@ -1397,6 +1397,13 @@ class Project:
             'media_count': len(list(self.media_bin)),
             'empty_tracks': len(self.empty_tracks),
             'clip_density': self.timeline.clip_density,
+            'file_path': str(self.file_path),
+            'version': self.version,
+            'frame_rate': self.frame_rate,
+            'sample_rate': self.sample_rate,
+            'authoring_client': str(self.authoring_client) if self.authoring_client else None,
+            'has_screen_recording': self.has_screen_recording,
+            'validation_issues': len(self.validate()),
         }
 
     def to_markdown_report(self) -> str:
@@ -1423,18 +1430,19 @@ class Project:
         return '\n'.join(lines)
 
     def info(self) -> dict[str, Any]:
-        """Comprehensive project information dict."""
-        stats = self.statistics()
-        return {
-            **stats,
-            'file_path': str(self.file_path),
-            'version': self.version,
-            'frame_rate': self.frame_rate,
-            'sample_rate': self.sample_rate,
-            'authoring_client': str(self.authoring_client) if self.authoring_client else None,
-            'has_screen_recording': self.has_screen_recording,
-            'validation_issues': len(self.validate()),
-        }
+        """Comprehensive project information dict.
+
+        .. deprecated::
+            Use :meth:`statistics` instead, which now includes all fields
+            previously exclusive to ``info()``.
+        """
+        import warnings
+        warnings.warn(
+            'info() is deprecated, use statistics() instead',
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return self.statistics()
 
     def health_check(self) -> HealthCheckResult:
         """Run comprehensive project health check.

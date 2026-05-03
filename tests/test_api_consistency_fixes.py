@@ -216,3 +216,26 @@ def test_total_duration_seconds_emits_deprecation(project: Project):
             and 'duration_seconds' in str(x.message)
             for x in w
         )
+
+
+# ── REV-api_consistency-012: info() deprecated, statistics() canonical ──
+
+
+class TestInfoDeprecation:
+    """info() should emit DeprecationWarning and statistics() should have all fields."""
+
+    def test_info_emits_deprecation(self, project: Project):
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter('always')
+            project.info()
+            assert any(
+                issubclass(x.category, DeprecationWarning)
+                and 'statistics' in str(x.message)
+                for x in w
+            )
+
+    def test_statistics_has_info_fields(self, project: Project):
+        stats = project.statistics()
+        for key in ('file_path', 'version', 'frame_rate', 'sample_rate',
+                     'authoring_client', 'has_screen_recording', 'validation_issues'):
+            assert key in stats, f'statistics() missing key: {key}'
