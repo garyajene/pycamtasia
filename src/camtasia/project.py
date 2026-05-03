@@ -132,7 +132,7 @@ def _probe_media_ffprobe(path: Path) -> dict:
     try:
         out = _sp.run(
             ['ffprobe', '-v', 'quiet', '-show_entries', 'stream=width,height',
-             '-of', 'csv=p=0', str(path)],
+             '-of', 'csv=p=0', '--', str(path)],
             capture_output=True, text=True, timeout=10,
         )
         parts = out.stdout.strip().split('\n')[0].split(',')
@@ -146,7 +146,7 @@ def _probe_media_ffprobe(path: Path) -> dict:
     try:
         out = _sp.run(
             ['ffprobe', '-v', 'quiet', '-show_entries', 'format=duration',
-             '-of', 'csv=p=0', str(path)],
+             '-of', 'csv=p=0', '--', str(path)],
             capture_output=True, text=True, timeout=10,
         )
         val = out.stdout.strip()
@@ -159,7 +159,7 @@ def _probe_media_ffprobe(path: Path) -> dict:
     try:
         out = _sp.run(
             ['ffprobe', '-v', 'quiet', '-print_format', 'json',
-             '-show_streams', str(path)],
+             '-show_streams', '--', str(path)],
             capture_output=True, text=True, timeout=10,
         )
         import json as _json
@@ -1561,7 +1561,7 @@ class Project:
 
         result = _sp.run(
             ['ffmpeg', '-ss', str(timestamp_seconds), '-i', str(video_path),
-             '-frames:v', '1', '-q:v', '2', str(output_path)],
+             '-frames:v', '1', '-q:v', '2', '--', str(output_path)],
             capture_output=True, text=True,
         )
         if result.returncode != 0:
@@ -2747,7 +2747,7 @@ class Project:
 
         subprocess.run(
             ['ffmpeg', '-y', '-i', str(input_p), '-acodec', 'pcm_s16le',
-             '-ar', str(sample_rate), str(output_p)],
+             '-ar', str(sample_rate), '--', str(output_p)],
             capture_output=True, check=True,
         )
         return output_p
@@ -2769,7 +2769,7 @@ class Project:
             result = subprocess.run(
                 ['ffprobe', '-v', 'error', '-select_streams', 'a:0',
                  '-show_entries', 'stream=codec_name', '-of', 'csv=p=0',
-                 str(input_p)],
+                 '--', str(input_p)],
                 capture_output=True, text=True, check=True,
             )
             codec = result.stdout.strip()

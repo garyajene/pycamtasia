@@ -612,7 +612,7 @@ def _detect_codec(file_path: Path) -> str | None:
                 "-select_streams", "v:0",
                 "-show_entries", "stream=codec_name",
                 "-of", "json",
-                str(file_path),
+                "--", str(file_path),
             ],
             capture_output=True, text=True, timeout=10,
         )
@@ -627,7 +627,7 @@ def _detect_codec(file_path: Path) -> str | None:
                 "-select_streams", "a:0",
                 "-show_entries", "stream=codec_name",
                 "-of", "json",
-                str(file_path),
+                "--", str(file_path),
             ],
             capture_output=True, text=True, timeout=10,
         )
@@ -676,7 +676,7 @@ def _validate_media_format(
     try:
         converted = file_path.with_suffix(f".converted{ext}")
         subprocess.run(
-            ["ffmpeg", "-y", "-i", str(file_path), str(converted)],
+            ["ffmpeg", "-y", "-i", str(file_path), "--", str(converted)],
             capture_output=True, timeout=60, check=True,
         )
         return converted
