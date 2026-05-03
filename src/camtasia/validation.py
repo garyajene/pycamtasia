@@ -40,6 +40,9 @@ def _collect_ids_grouped(media: dict, ids_to_locs: dict[Any, list[str]], path: s
 
 def _get_tracks(data: dict) -> list:
     """Extract top-level tracks from project data, safely handling empty scenes."""
+    cached = data.get('_cached_tracks')
+    if cached is not None:
+        return cached
     scenes = data.get('timeline', {}).get('sceneTrack', {}).get('scenes', [{}])
     if not scenes:
         return []
@@ -523,26 +526,36 @@ def _check_visual_track_order(data: dict) -> list[ValidationIssue]:
 
 
 def validate_all(data: dict[str, Any]) -> list[ValidationIssue]:
-    """Run all structural validation checks on project data."""
-    issues: list[ValidationIssue] = []
-    issues.extend(_check_duplicate_clip_ids(data))
-    issues.extend(_check_track_indices(data))
-    issues.extend(_check_transition_references(data))
-    issues.extend(_check_transition_completeness(data))
-    issues.extend(_check_track_attributes_count(data))
-    issues.extend(_check_src_references(data))
-    issues.extend(_check_group_required_fields(data))
-    issues.extend(_check_clip_timing(data))
-    issues.extend(_check_edit_rate(data))
-    issues.extend(_check_source_bin_ids(data))
-    issues.extend(_check_timing_consistency(data))
-    issues.extend(_check_compound_invariants(data))
-    issues.extend(_check_timeline_id_unique(data))
-    issues.extend(_check_behavior_effect_structure(data))
-    issues.extend(_check_clip_overlap_on_track(data))
-    issues.extend(_check_transition_null_endpoints(data))
-    issues.extend(_check_visual_track_order(data))
-    return issues
+    """Run all structural validation checks on project data.
+
+    Extracts tracks once and injects them into the data dict under a
+    private key to avoid redundant lookups across the 17 check functions.
+    """
+    # Pre-compute tracks once and stash in data for check functions
+    tracks = _get_tracks(data)
+    data['_cached_tracks'] = tracks
+    try:
+        issues: list[ValidationIssue] = []
+        issues.extend(_check_duplicate_clip_ids(data))
+        issues.extend(_check_track_indices(data))
+        issues.extend(_check_transition_references(data))
+        issues.extend(_check_transition_completeness(data))
+        issues.extend(_check_track_attributes_count(data))
+        issues.extend(_check_src_references(data))
+        issues.extend(_check_group_required_fields(data))
+        issues.extend(_check_clip_timing(data))
+        issues.extend(_check_edit_rate(data))
+        issues.extend(_check_source_bin_ids(data))
+        issues.extend(_check_timing_consistency(data))
+        issues.extend(_check_compound_invariants(data))
+        issues.extend(_check_timeline_id_unique(data))
+        issues.extend(_check_behavior_effect_structure(data))
+        issues.extend(_check_clip_overlap_on_track(data))
+        issues.extend(_check_transition_null_endpoints(data))
+        issues.extend(_check_visual_track_order(data))
+        return issues
+    finally:
+        data.pop('_cached_tracks', None)
 
 
 _schema_lock = threading.Lock()
