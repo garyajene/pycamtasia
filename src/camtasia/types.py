@@ -221,9 +221,14 @@ class ValidationLevel(str, Enum):
 
 class MediaType(IntEnum):
     """Media source types (matches existing MediaType in media_bin)."""
-    Video = 0
-    Image = 1
-    Audio = 2
+    VIDEO = 0
+    IMAGE = 1
+    AUDIO = 2
+
+    # Deprecated PascalCase aliases — kept for backward compatibility.
+    Video = 0  # type: ignore[assignment]
+    Image = 1  # type: ignore[assignment]
+    Audio = 2  # type: ignore[assignment]
 
 
 # ---------------------------------------------------------------------------

@@ -129,3 +129,22 @@ class TestVoiceoverSequenceDeprecation:
                 and 'add_voiceover_sequence_v2' in str(x.message)
                 for x in w
             )
+
+
+# ── REV-api_consistency-002: MediaType UPPER_SNAKE_CASE ──────────
+
+
+class TestMediaTypeUpperSnakeCase:
+    """MediaType should have UPPER_SNAKE_CASE canonical members."""
+
+    def test_upper_snake_case_members_exist(self):
+        from camtasia.types import MediaType
+        assert MediaType.VIDEO == 0
+        assert MediaType.IMAGE == 1
+        assert MediaType.AUDIO == 2
+
+    def test_pascal_case_aliases_still_work(self):
+        from camtasia.types import MediaType
+        assert MediaType.Video is MediaType.VIDEO
+        assert MediaType.Image is MediaType.IMAGE
+        assert MediaType.Audio is MediaType.AUDIO

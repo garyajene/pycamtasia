@@ -78,4 +78,4 @@ class TestMediaRepr:
     def test_media_repr(self):
         data = _make_media(42, 0, "./media/clip.mp4")
         m = Media(data)
-        assert repr(m) == "Media(id=42, identity='clip', type=Video)"
+        assert repr(m) == "Media(id=42, identity='clip', type=VIDEO)"
