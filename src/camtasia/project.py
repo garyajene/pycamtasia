@@ -240,7 +240,8 @@ class Project:
     def __init__(self, file_path: Path, encoding: str | None = None) -> None:
         self._file_path = file_path
         self._encoding = encoding
-        pf = self._project_file
+        self._resolved_project_file = self._find_project_file()
+        pf = self._resolved_project_file
         file_size = pf.stat().st_size
         if file_size > _MAX_PROJECT_FILE_SIZE:
             raise ValueError(
@@ -2006,6 +2007,10 @@ class Project:
 
     @property
     def _project_file(self) -> Path:
+        """Return the cached .tscproj path resolved at load time."""
+        return self._resolved_project_file
+
+    def _find_project_file(self) -> Path:
         """Locate the .tscproj JSON file within the project bundle."""
         if self.file_path.is_dir():
             for file in self.file_path.iterdir():
