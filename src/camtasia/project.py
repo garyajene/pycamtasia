@@ -318,6 +318,13 @@ class Project:
                 track.add_clip(...)
 
             project.undo()  # reverts the block
+
+        .. note::
+
+            Each ``track_changes`` block deep-copies the entire project
+            data on entry (~38 ms at 10 000 clips) and computes a JSON
+            patch on exit.  For batch operations, wrap all mutations in a
+            **single** block rather than one block per mutation.
         """
         return _ChangeTracker(self, description)
 
