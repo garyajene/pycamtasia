@@ -248,3 +248,28 @@ def test_remove_orphaned_media_returns_list(project: Project):
     """remove_orphaned_media should return list of removed IDs, not int."""
     result = project.remove_orphaned_media()
     assert isinstance(result, list)
+
+
+# ── REV-api_consistency-014: diff method renames ─────────────────
+
+
+class TestDiffMethodRenames:
+    """diff() → diff_fields(), diff_from() → diff_patch()."""
+
+    def test_diff_fields_exists(self, project: Project):
+        assert hasattr(project, 'diff_fields')
+
+    def test_diff_patch_exists(self, project: Project):
+        assert hasattr(project, 'diff_patch')
+
+    def test_diff_emits_deprecation(self, project: Project):
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter('always')
+            project.diff(project)
+            assert any(issubclass(x.category, DeprecationWarning) for x in w)
+
+    def test_diff_from_emits_deprecation(self, project: Project):
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter('always')
+            project.diff_from(project)
+            assert any(issubclass(x.category, DeprecationWarning) for x in w)

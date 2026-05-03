@@ -2083,8 +2083,8 @@ class Project:
     def __str__(self) -> str:
         return f'{self.title} ({self.total_duration_formatted}, {self.track_count} tracks, {self.clip_count} clips)'
 
-    def diff(self, other: Project) -> dict[str, Any]:
-        """Compare this project with another and return differences."""
+    def diff_fields(self, other: Project) -> dict[str, Any]:
+        """Compare this project with another and return changed fields."""
         diffs: dict[str, Any] = {}
         if self.title != other.title:
             diffs['title'] = (self.title, other.title)
@@ -2099,6 +2099,15 @@ class Project:
         if self_media != other_media:
             diffs['media_count'] = (self_media, other_media)
         return diffs
+
+    def diff(self, other: Project) -> dict[str, Any]:
+        """Compare this project with another and return differences.
+
+        .. deprecated:: Use :meth:`diff_fields` instead.
+        """
+        import warnings
+        warnings.warn('diff() is deprecated, use diff_fields() instead', DeprecationWarning, stacklevel=2)
+        return self.diff_fields(other)
 
     def strip_audio(self) -> int:
         """Remove all audio clips from all tracks. Returns count removed."""
@@ -2140,10 +2149,8 @@ class Project:
         if history_file_path.exists():
             self._history = ChangeHistory.from_json(history_file_path.read_text())
 
-    def diff_from(self, other: Project) -> list[dict[str, Any]]:
-        """Return JSON Patch operations showing differences from another project.
-
-        Useful for comparing two versions of the same project.
+    def diff_patch(self, other: Project) -> list[dict[str, Any]]:
+        """Return RFC 6902 JSON Patch operations showing differences from another project.
 
         Args:
             other: The project to compare against.
@@ -2155,9 +2162,18 @@ class Project:
         patch = jsonpatch.make_patch(other._data, self._data)
         return patch.patch  # type: ignore[no-any-return]
 
+    def diff_from(self, other: Project) -> list[dict[str, Any]]:
+        """Return JSON Patch operations showing differences from another project.
+
+        .. deprecated:: Use :meth:`diff_patch` instead.
+        """
+        import warnings
+        warnings.warn('diff_from() is deprecated, use diff_patch() instead', DeprecationWarning, stacklevel=2)
+        return self.diff_patch(other)
+
     def diff_summary(self, other: Project) -> str:
         """Human-readable summary of differences from another project."""
-        patch_operations = self.diff_from(other)
+        patch_operations = self.diff_patch(other)
         if not patch_operations:
             return 'No differences'
         operation_counts: dict[str, int] = {}
