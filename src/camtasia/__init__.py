@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-# Version
-from camtasia.version import __version__
-
 # Audiate
 from camtasia.audiate import AudiateProject, Transcript, Word
 
@@ -105,9 +102,10 @@ from camtasia.types import (
 )
 from camtasia.validation import ValidationIssue, validate_all, validate_caption_accessibility
 
+# Version
+from camtasia.version import __version__
+
 __all__ = [
-    # Version
-    "__version__",
     # Timing
     "EDIT_RATE",
     # Color
@@ -169,6 +167,8 @@ __all__ = [
     "ValidationIssue",
     "ValidationLevel",
     "Word",
+    # Version
+    "__version__",
     "apply_theme",
     "build_from_screenplay",
     "clip_from_dict",
