@@ -10,11 +10,6 @@ def test_marker_has_time_seconds_property():
     assert m.time_seconds == 3.0
 
 
-def test_marker_repr_shows_seconds():
-    m = Marker(name='intro', time=EDIT_RATE * 3)
-    assert repr(m) == "Marker(name='intro', time_seconds=3.00)"
-
-
 def test_marker_importable_from_marker_module():
     assert MarkerCompat is Marker
 

@@ -1,6 +1,8 @@
 """Tests for camtasia.color module — hex_rgb function and RGBA class."""
 from __future__ import annotations
 
+from hypothesis import given
+from hypothesis import strategies as st
 import pytest
 
 from camtasia.color import RGBA, hex_rgb
@@ -135,3 +137,32 @@ class TestHexRgb4Digit:
     def test_invalid_length_raises(self):
         with pytest.raises(ValueError, match='Could not interpret'):
             hex_rgb('#12345')
+
+
+# ── Hypothesis property-based tests (REV-test_quality-015) ──────────
+
+
+@given(r=st.integers(0, 255), g=st.integers(0, 255), b=st.integers(0, 255), a=st.integers(0, 255))
+def test_hex_roundtrip(r, g, b, a):
+    """hex → RGBA → hex roundtrip preserves values."""
+    color = RGBA(r, g, b, a)
+    restored = RGBA.from_hex(color.to_hex())
+    assert restored == color
+
+
+@given(r=st.floats(0.0, 1.0), g=st.floats(0.0, 1.0), b=st.floats(0.0, 1.0), a=st.floats(0.0, 1.0))
+def test_from_floats_channels_in_range(r, g, b, a):
+    """from_floats always produces valid 0-255 channels."""
+    color = RGBA.from_floats(r, g, b, a)
+    for ch in color.as_tuple():
+        assert 0 <= ch <= 255
+
+
+@given(r=st.integers(0, 255), g=st.integers(0, 255), b=st.integers(0, 255), a=st.integers(0, 255))
+def test_to_floats_roundtrip(r, g, b, a):
+    """RGBA → floats → RGBA roundtrip is within ±1 per channel."""
+    original = RGBA(r, g, b, a)
+    rf, gf, bf, af = original.to_floats()
+    restored = RGBA.from_floats(rf, gf, bf, af)
+    for orig_ch, rest_ch in zip(original.as_tuple(), restored.as_tuple()):
+        assert abs(orig_ch - rest_ch) <= 1

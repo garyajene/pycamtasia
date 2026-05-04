@@ -76,6 +76,7 @@ tmp_path_retention_policy = "none"
 tmp_path_retention_count = 0
 markers = [
     "integration: Camtasia integration tests (slow, requires Camtasia app)",
+    "slow: slow tests (e.g. mypy subprocess)",
 ]
 
 [tool.ruff]

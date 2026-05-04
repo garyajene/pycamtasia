@@ -81,25 +81,16 @@ class TestDeleteFavorite:
 
 
 class TestCalloutAddToFavorites:
-    def test_saves_definition_via_clip(self, project):
+    def test_saves_definition_via_clip(self, project, monkeypatch, tmp_path):
         track = project.timeline.tracks[0]
         text('Fav', 'Arial', 'Bold')
         clip = track.add_callout('Fav', start_seconds=0, duration_seconds=3, font_name='Arial', font_weight='Bold')
-        from pathlib import Path
-        import tempfile
-        with tempfile.TemporaryDirectory() as td:
-            fav_dir = Path(td)
-            import camtasia.annotations.callouts as mod
-            orig = mod._DEFAULT_FAVORITES_DIR
-            mod._DEFAULT_FAVORITES_DIR = fav_dir
-            try:
-                path = clip.add_to_favorites('my-fav')
-                assert path.exists()
-                loaded = json.loads(path.read_text())
-                assert loaded['text'] == 'Fav'
-                assert loaded['shape'] == 'text'
-            finally:
-                mod._DEFAULT_FAVORITES_DIR = orig
+        monkeypatch.setattr('camtasia.annotations.callouts._DEFAULT_FAVORITES_DIR', tmp_path)
+        path = clip.add_to_favorites('my-fav')
+        assert path.exists()
+        loaded = json.loads(path.read_text())
+        assert loaded['text'] == 'Fav'
+        assert loaded['shape'] == 'text'
 
 
 class TestReExports:

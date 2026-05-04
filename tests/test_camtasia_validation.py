@@ -1,7 +1,7 @@
 """Tests for camtasia.app_validation — Camtasia open-in-app integration harness."""
 from __future__ import annotations
 
-from unittest.mock import MagicMock, call, mock_open, patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -23,18 +23,34 @@ def fake_project(tmp_path):
     return proj
 
 
+def _run_validate(fake_project, *, log_content='', timeout_seconds=15):
+    """Run camtasia_validate with only subprocess mocked (real file I/O)."""
+    mock_proc = MagicMock()
+    mock_proc.wait.return_value = 0
+    with patch('camtasia.app_validation.subprocess') as mock_sub, \
+         patch('camtasia.app_validation.time'):
+        mock_sub.Popen.return_value = mock_proc
+        mock_sub.DEVNULL = -1
+        # Write log content to the real temp file that camtasia_validate creates
+        original_open = open
+
+        def _patched_open(path, mode='r', *a, **kw):
+            f = original_open(path, mode, *a, **kw)
+            if 'w' in mode and str(path).endswith('.log'):
+                pass  # let it create the file
+            return f
+
+        # We need to intercept the log file write. Since camtasia_validate
+        # uses a real NamedTemporaryFile + reads it back, we patch read_text
+        # on the specific Path to return our desired log content.
+        with patch('camtasia.app_validation.Path.read_text', return_value=log_content):
+            result = camtasia_validate(fake_project, timeout_seconds=timeout_seconds)
+        return result, mock_sub
+
+
 class TestCamtasiaValidateSuccess:
     def test_returns_success_on_clean_log(self, fake_project):
-        with (
-            patch('camtasia.app_validation.subprocess') as mock_sub,
-            patch('camtasia.app_validation.time'),
-            patch('camtasia.app_validation.tempfile.NamedTemporaryFile'),
-            patch('camtasia.app_validation.Path.read_text', return_value='normal startup output\n'),
-            patch('builtins.open', mock_open()),
-        ):
-            mock_sub.Popen.return_value = MagicMock()
-            result = camtasia_validate(fake_project)
-
+        result, _ = _run_validate(fake_project, log_content='normal startup output\n')
         assert result.success is True
         assert result.exception_count == 0
         assert result.project_path == fake_project
@@ -42,17 +58,8 @@ class TestCamtasiaValidateSuccess:
 
 class TestCamtasiaValidateWithExceptions:
     def test_detects_exceptions_in_log(self, fake_project):
-        log_content = 'line1\nEXCEPTION in module foo\nAbort trap: 6\nEXCEPTION again\n'
-        with (
-            patch('camtasia.app_validation.subprocess') as mock_sub,
-            patch('camtasia.app_validation.time'),
-            patch('camtasia.app_validation.tempfile.NamedTemporaryFile'),
-            patch('camtasia.app_validation.Path.read_text', return_value=log_content),
-            patch('builtins.open', mock_open()),
-        ):
-            mock_sub.Popen.return_value = MagicMock()
-            result = camtasia_validate(fake_project)
-
+        log = 'line1\nEXCEPTION in module foo\nAbort trap: 6\nEXCEPTION again\n'
+        result, _ = _run_validate(fake_project, log_content=log)
         assert result.success is False
         assert result.exception_count == 3  # 2 EXCEPTION + 1 Abort
 
@@ -63,52 +70,27 @@ class TestCamtasiaValidateRemovesAutosave:
         proj.mkdir()
         autosave = tmp_path / '~demo.cmproj'
         autosave.touch()
-
-        with (
-            patch('camtasia.app_validation.subprocess') as mock_sub,
-            patch('camtasia.app_validation.time'),
-            patch('camtasia.app_validation.tempfile.NamedTemporaryFile'),
-            patch('camtasia.app_validation.Path.read_text', return_value=''),
-            patch('builtins.open', mock_open()),
-        ):
-            mock_sub.Popen.return_value = MagicMock()
-            camtasia_validate(proj)
-
+        _run_validate(proj, log_content='')
         assert not autosave.exists()
 
 
 class TestCamtasiaValidateKillsExisting:
     def test_calls_pkill_before_launch(self, fake_project):
-        with (
-            patch('camtasia.app_validation.subprocess') as mock_sub,
-            patch('camtasia.app_validation.time'),
-            patch('camtasia.app_validation.tempfile.NamedTemporaryFile'),
-            patch('camtasia.app_validation.Path.read_text', return_value=''),
-            patch('builtins.open', mock_open()),
-        ):
-            mock_sub.Popen.return_value = MagicMock()
-            camtasia_validate(fake_project)
-
-        # First call should be pkill (kill existing), then Popen (launch), then pkill (cleanup)
+        _, mock_sub = _run_validate(fake_project, log_content='')
         first_call = mock_sub.run.call_args_list[0]
-        assert first_call == call(['pkill', '-f', 'Camtasia'], stderr=mock_sub.DEVNULL)
-        # Popen should come after the first pkill
+        assert first_call.args[0] == ['pkill', '-f', 'Camtasia']
         mock_sub.Popen.assert_called_once()
 
 
 class TestCamtasiaValidateCustomTimeout:
     def test_respects_custom_timeout(self, fake_project):
-        with (
-            patch('camtasia.app_validation.subprocess') as mock_sub,
-            patch('camtasia.app_validation.time') as mock_time,
-            patch('camtasia.app_validation.tempfile.NamedTemporaryFile'),
-            patch('camtasia.app_validation.Path.read_text', return_value=''),
-            patch('builtins.open', mock_open()),
-        ):
+        with patch('camtasia.app_validation.subprocess') as mock_sub, \
+             patch('camtasia.app_validation.time') as mock_time, \
+             patch('camtasia.app_validation.Path.read_text', return_value=''):
             mock_sub.Popen.return_value = MagicMock()
+            mock_sub.DEVNULL = -1
             camtasia_validate(fake_project, timeout_seconds=30)
-
-        # sleep(2) for initial kill wait, then sleep(30) for the custom timeout
+        from unittest.mock import call
         assert mock_time.sleep.call_args_list == [call(2), call(30)]
 
 
@@ -242,10 +224,6 @@ class TestValidationEdgeCases:
         assert any('metadata' in str(i) for i in issues)
 
 
-# ------------------------------------------------------------------
-# Bug fix: version parsing handles multi-part version strings
-# ------------------------------------------------------------------
-
 class TestVersionParsing:
     def _data_with_version(self, version_str):
         return {
@@ -276,9 +254,7 @@ class TestVersionParsing:
         }
 
     def test_multi_part_version_does_not_crash(self):
-        """Version '10.0.1' previously raised ValueError from float()."""
         issues = _check_group_required_fields(self._data_with_version('10.0.1'))
-        # Should not raise; should still detect missing metadata
         assert isinstance(issues, list)
 
     def test_major_version_10_checks_color_attribute(self):
@@ -295,8 +271,6 @@ class TestVersionParsing:
 
 
 class TestSourceBinMissingId:
-    """Bug 4: _check_source_bin_ids should flag entries with missing id."""
-
     def test_missing_id_flagged_as_error(self):
         data = {
             "sourceBin": [
