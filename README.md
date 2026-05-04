@@ -6,7 +6,7 @@
 [![Python versions](https://img.shields.io/pypi/pyversions/pycamtasia)](https://pypi.org/project/pycamtasia/)
 [![Tests](https://github.com/grandmasteri/pycamtasia/actions/workflows/tests.yml/badge.svg)](https://github.com/grandmasteri/pycamtasia/actions/workflows/tests.yml)
 [![Docs](https://github.com/grandmasteri/pycamtasia/actions/workflows/docs.yml/badge.svg)](https://grandmasteri.github.io/pycamtasia/)
-[![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)](https://github.com/grandmasteri/pycamtasia/actions/workflows/tests.yml)
+[![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)](https://github.com/grandmasteri/pycamtasia/actions/workflows/tests.yml "Enforced by CI via --cov-fail-under=100")
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/grandmasteri/pycamtasia/blob/main/LICENSE)
 
 > ✨ Active development — this is the initial public release. API may evolve before 1.0.0.
