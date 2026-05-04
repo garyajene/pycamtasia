@@ -21,7 +21,7 @@ jobs:
       - run: pip install -e '.[test,dev]'
       - run: ruff check src/ tests/
       - run: mypy src/camtasia/
-      - run: pytest tests/ --cov=camtasia --cov-report=xml --cov-report=term-missing --cov-fail-under=100
+      - run: pytest tests/ examples/ --cov=camtasia --cov-report=xml --cov-report=term-missing --cov-fail-under=100
       - uses: actions/upload-artifact@v4
         if: matrix.python-version == '3.12'
         with:

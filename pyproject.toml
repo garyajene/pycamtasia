@@ -72,7 +72,7 @@ version = {attr = "camtasia.version.__version__"}
 camtasia = ["resources/**", "py.typed"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "examples"]
 addopts = "-n auto -m 'not integration'"
 timeout = 10
 tmp_path_retention_policy = "none"

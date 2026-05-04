@@ -24,7 +24,7 @@ jobs:
       - run: pip install -e '.[test,dev]'
       - run: ruff check src/ tests/
       - run: mypy src/camtasia/
-      - run: pytest tests/ --cov=camtasia --cov-report=term-missing --cov-fail-under=100
+      - run: pytest tests/ examples/ --cov=camtasia --cov-report=term-missing --cov-fail-under=100
 
   build:
     name: Build distributions
