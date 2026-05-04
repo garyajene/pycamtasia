@@ -62,7 +62,6 @@ def test_import_media_cleans_up_converted_file(tmp_path: Path, monkeypatch) -> N
     Covers src/camtasia/media_bin/media_bin.py:552 (unlink of file_path
     when different from original_path).
     """
-    import shutil
     from camtasia.project import load_project
 
     src_proj = Path('src/camtasia/resources/new.cmproj')
