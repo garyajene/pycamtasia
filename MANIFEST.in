@@ -6,4 +6,5 @@ include SECURITY.md
 recursive-include tests *.py
 recursive-include tests/fixtures *.tscproj
 recursive-include docs *.md *.rst *.py *.txt
+recursive-include examples *.py *.md
 global-exclude __pycache__ *.py[cod] .DS_Store
