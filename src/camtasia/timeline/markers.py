@@ -75,12 +75,22 @@ class MarkerList:
         """Add a marker at the given time.
 
         Args:
-            name: The marker label text.
-            time_ticks: Position in editRate ticks.
+            name: The marker label text (must not be empty or contain null bytes).
+            time_ticks: Position in editRate ticks (must be non-negative).
 
         Returns:
             The newly created Marker.
+
+        Raises:
+            ValueError: If *time_ticks* is negative, *name* is empty, or
+                *name* contains null bytes.
         """
+        if time_ticks < 0:
+            raise ValueError(f'time_ticks must be non-negative, got {time_ticks}')
+        if not name:
+            raise ValueError('Marker name must not be empty')
+        if '\x00' in name:
+            raise ValueError('Marker name must not contain null bytes')
         kf = {
             'time': time_ticks,
             'endTime': time_ticks,
@@ -113,39 +123,42 @@ class MarkerList:
         """Rename the first marker matching *old_name*.
 
         Raises:
-            ValueError: No marker with the given name.
+            KeyError: No marker with the given name.
         """
         for kf in self._ensure_keyframes():
             if kf['value'] == old_name:
                 kf['value'] = new_name
                 return
-        raise ValueError(f'No marker named {old_name!r}')
+        raise KeyError(f'No marker named {old_name!r}')
 
     def move(self, old_time_ticks: int, new_time_ticks: int) -> None:
         """Move the first marker at *old_time_ticks* to *new_time_ticks*.
 
         Raises:
-            ValueError: No marker at the given time.
+            KeyError: No marker at the given time.
+            ValueError: If *new_time_ticks* is negative.
         """
+        if new_time_ticks < 0:
+            raise ValueError(f'new_time_ticks must be non-negative, got {new_time_ticks}')
         for kf in self._ensure_keyframes():
             if kf['time'] == old_time_ticks:
                 kf['time'] = new_time_ticks
                 kf['endTime'] = new_time_ticks
                 return
-        raise ValueError(f'No marker at time={old_time_ticks}')
+        raise KeyError(f'No marker at time={old_time_ticks}')
 
     def remove_by_name(self, name: str) -> None:
         """Remove the first marker matching *name*.
 
         Raises:
-            ValueError: No marker with the given name.
+            KeyError: No marker with the given name.
         """
         keyframes = self._ensure_keyframes()
         for i, kf in enumerate(keyframes):
             if kf['value'] == name:
                 del keyframes[i]
                 return
-        raise ValueError(f'No marker named {name!r}')
+        raise KeyError(f'No marker named {name!r}')
 
     def next_after(self, time_ticks: int) -> Marker | None:
         """Return the first marker with time > *time_ticks*, or ``None``."""

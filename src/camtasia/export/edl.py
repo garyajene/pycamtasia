@@ -83,7 +83,11 @@ def export_edl(
                 media = project.media_bin[src_id]
                 source = media.identity
             except KeyError:
-                pass
+                import warnings
+                warnings.warn(
+                    f'Media {src_id} not found in source bin; using placeholder in EDL',
+                    stacklevel=2,
+                )
 
         # Determine edit type
         is_unified = clip.clip_type == 'UnifiedMedia'

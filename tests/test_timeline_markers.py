@@ -26,7 +26,7 @@ class TestRename:
 
     def test_raises_for_missing_name(self):
         ml = MarkerList(_make_data(_make_keyframe("A", 100)))
-        with pytest.raises(ValueError, match="No marker named 'X'"):
+        with pytest.raises(KeyError, match="No marker named"):
             ml.rename("X", "Y")
 
 
@@ -43,7 +43,7 @@ class TestMove:
 
     def test_raises_for_missing_time(self):
         ml = MarkerList(_make_data(_make_keyframe("A", 100)))
-        with pytest.raises(ValueError, match="No marker at time=999"):
+        with pytest.raises(KeyError, match="No marker at time=999"):
             ml.move(999, 500)
 
 
@@ -57,7 +57,7 @@ class TestRemoveByName:
 
     def test_raises_for_missing_name(self):
         ml = MarkerList(_make_data(_make_keyframe("A", 100)))
-        with pytest.raises(ValueError, match="No marker named 'X'"):
+        with pytest.raises(KeyError, match="No marker named"):
             ml.remove_by_name("X")
 
     def test_removes_sole_marker(self):

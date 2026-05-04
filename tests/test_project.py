@@ -8,7 +8,6 @@ import subprocess
 import sys
 from typing import ClassVar
 from unittest.mock import MagicMock, patch
-import warnings
 import zlib
 
 import pytest
@@ -1121,12 +1120,20 @@ class TestSaveSpecialFloats:
     def test_infinity_replaced(self, project):
         project._data['timeline']['sceneTrack']['scenes'][0]['csml']['tracks'][0]['medias'] = [{
             'id': 1, '_type': 'VMFile', 'start': 0, 'duration': 100,
-            'parameters': {'scale': float('inf'), 'neg': float('-inf'), 'bad': float('nan')},
+            'parameters': {'scale': float('inf'), 'neg': float('-inf')},
         }]
         project.save()
         text = (project.file_path / 'project.tscproj').read_text()
         assert '-Infinity' not in text
-        assert 'NaN' not in text
+        assert 'Infinity' not in text
+
+    def test_nan_raises(self, project):
+        project._data['timeline']['sceneTrack']['scenes'][0]['csml']['tracks'][0]['medias'] = [{
+            'id': 1, '_type': 'VMFile', 'start': 0, 'duration': 100,
+            'parameters': {'bad': float('nan')},
+        }]
+        with pytest.raises(ValueError, match='NaN'):
+            project.save()
 
 
 
@@ -1857,22 +1864,15 @@ class TestLongestClipZeroDuration:
 
 
 class TestSaveNaNReplacementWarning:
-    """Verify save() emits a warning when replacing NaN with 0.0."""
+    """Verify save() raises ValueError when project data contains NaN."""
 
-    def test_nan_in_project_data_triggers_warning(self, project):
+    def test_nan_in_project_data_raises(self, project):
         project._data['someField'] = float('nan')
-        with warnings.catch_warnings(record=True) as w:
-            warnings.simplefilter('always')
+        with pytest.raises(ValueError, match='NaN'):
             project.save()
-        nan_warnings = [x for x in w if 'NaN' in str(x.message)]
-        assert len(nan_warnings) >= 1, 'Expected warning about NaN replacement'
 
-    def test_save_without_nan_no_warning(self, project):
-        with warnings.catch_warnings(record=True) as w:
-            warnings.simplefilter('always')
-            project.save()
-        nan_warnings = [x for x in w if 'NaN' in str(x.message)]
-        assert len(nan_warnings) == 0
+    def test_save_without_nan_no_error(self, project):
+        project.save()  # should not raise
 
 
 class TestFrameAt:

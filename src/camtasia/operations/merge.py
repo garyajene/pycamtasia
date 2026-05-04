@@ -91,8 +91,14 @@ def merge_tracks(
 
     Returns:
         Number of tracks copied.
+
+    Raises:
+        ValueError: If *offset_seconds* is negative.
     """
     from camtasia.timing import seconds_to_ticks
+
+    if offset_seconds < 0:
+        raise ValueError(f'offset_seconds must be non-negative, got {offset_seconds}')
 
     offset_ticks = seconds_to_ticks(offset_seconds)
 

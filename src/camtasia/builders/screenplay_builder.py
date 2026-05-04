@@ -206,7 +206,12 @@ def _find_audio_file(audio_dir: Path, vo_id: str) -> Path | None:
     # Build a case-insensitive lookup of files in the directory
     try:
         dir_files = {f.name.lower(): f for f in audio_dir.iterdir() if f.is_file()}
-    except OSError:
+    except OSError as exc:
+        import warnings
+        warnings.warn(
+            f'Cannot read audio directory {audio_dir}: {exc}',
+            stacklevel=2,
+        )
         return None
 
     # Try patterns in priority order: VO-{id}, {id}-VO, {id}

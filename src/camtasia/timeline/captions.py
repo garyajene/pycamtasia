@@ -231,7 +231,8 @@ class CaptionAttributes:
         """Return the word that should be highlighted at a given time.
 
         Stub implementation: assumes even distribution of words across the
-        clip duration.
+        clip duration.  The time range is ``[0, clip_duration_seconds]``
+        (inclusive on both ends).
 
         Args:
             time_seconds: Playback time in seconds (relative to clip start).
@@ -239,8 +240,8 @@ class CaptionAttributes:
             clip_duration_seconds: Total clip duration in seconds.
 
         Returns:
-            The active word, or None if *time_seconds* is out of range or
-            *words* is empty.
+            The active word, or ``None`` if *time_seconds* is outside
+            ``[0, clip_duration_seconds]`` or *words* is empty.
         """
         if not words or clip_duration_seconds <= 0:
             return None
@@ -294,6 +295,8 @@ def save_dynamic_caption_preset(
     """
     directory = presets_dir or _DEFAULT_PRESETS_DIR
     directory.mkdir(parents=True, exist_ok=True)
+    if not name or not name.strip():
+        raise ValueError('Preset name must not be empty or whitespace-only')
     path = directory / f'{name}.json'
     path.write_text(json.dumps(asdict(style), indent=2))
     return path
@@ -359,7 +362,14 @@ def extend_dynamic_caption(
         transcript: Optional explicit word list; each entry must have
             ``start`` and ``end`` float keys (seconds).
     """
+    import math
+
     from camtasia.timing import seconds_to_ticks, ticks_to_seconds
+
+    if math.isnan(new_duration_seconds) or math.isinf(new_duration_seconds):
+        raise ValueError(f'new_duration_seconds must be finite, got {new_duration_seconds}')
+    if new_duration_seconds <= 0:
+        raise ValueError(f'new_duration_seconds must be positive, got {new_duration_seconds}')
 
     old_duration = callout_data.get('duration', 0)
     if old_duration <= 0:

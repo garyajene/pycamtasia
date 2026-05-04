@@ -978,8 +978,9 @@ class Project:
         state.
         """
         undos: list[tuple[dict, str, dict]] = []
-
-        def _walk(node: Any) -> None:
+        stack: list[Any] = [obj]
+        while stack:
+            node = stack.pop()
             if isinstance(node, dict):
                 for key in list(node):
                     val = node[key]
@@ -991,12 +992,9 @@ class Project:
                         undos.append((node, key, val))
                         node[key] = val['defaultValue']
                     else:
-                        _walk(val)
+                        stack.append(val)
             elif isinstance(node, list):
-                for item in node:
-                    _walk(item)
-
-        _walk(obj)
+                stack.extend(node)
         return undos
 
     @staticmethod
@@ -1201,8 +1199,10 @@ class Project:
                     return '-1.79769313486232e+308'
                 if token == 'Infinity':
                     return '1.79769313486232e+308'
-                warnings.warn('Replacing NaN with 0.0 in saved JSON', stacklevel=2)
-                return '0.0'
+                raise ValueError(
+                    'Project data contains NaN values which cannot be saved. '
+                    'Inspect and fix the data before saving.'
+                )
             text = re.sub(r'("(?:[^"\\]|\\.)*")|-?Infinity\b|NaN\b', _replace_special, text)
 
         # Step 2: Add space before colon (NSJSONSerialization style)

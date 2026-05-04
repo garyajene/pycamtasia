@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 
 def hex_rgb(argument: str) -> tuple[int, ...]:
     """Convert the argument string to a tuple of integers.
@@ -55,6 +57,10 @@ class RGBA:
     def from_floats(cls, red: float, green: float, blue: float, alpha: float) -> RGBA:
         """Create an RGBA instance from 0.0-1.0 float channel values."""
         def _clamp(channel: float) -> int:
+            if math.isnan(channel):
+                raise ValueError('RGBA channel cannot be NaN')
+            if math.isinf(channel):
+                return 255 if channel > 0 else 0
             return max(0, min(255, round(channel * 255)))
         return cls(_clamp(red), _clamp(green), _clamp(blue), _clamp(alpha))
 

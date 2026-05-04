@@ -7,6 +7,7 @@ divisible by common frame rates (30, 60 fps) and audio sample rates (44100, 4800
 from __future__ import annotations
 
 from fractions import Fraction
+import math
 
 EDIT_RATE: int = 705_600_000
 """Ticks per second in Camtasia's timing system."""
@@ -16,11 +17,16 @@ def seconds_to_ticks(seconds: float) -> int:
     """Convert seconds to editRate ticks.
 
     Args:
-        seconds: Duration in seconds.
+        seconds: Duration in seconds (must be finite).
 
     Returns:
         Integer tick count.
+
+    Raises:
+        ValueError: If *seconds* is NaN or infinite.
     """
+    if math.isnan(seconds) or math.isinf(seconds):
+        raise ValueError(f'seconds must be a finite number, got {seconds}')
     return round(seconds * EDIT_RATE)
 
 
@@ -87,6 +93,8 @@ def parse_scalar(value: int | float | str | Fraction) -> Fraction:
     """
     if isinstance(value, Fraction):
         return value
+    if isinstance(value, float) and (math.isinf(value) or math.isnan(value)):
+        raise ValueError(f'Invalid scalar: {value}')
     if isinstance(value, str):
         # Cap string-fraction length to prevent CPU-based DoS via astronomically
         # large denominators (Fraction() accepts them without applying
@@ -101,7 +109,14 @@ def parse_scalar(value: int | float | str | Fraction) -> Fraction:
             return Fraction(value)
         except ZeroDivisionError:
             raise ValueError('Invalid scalar: division by zero') from None
-    return Fraction(value).limit_denominator(10_000)
+    result = Fraction(value).limit_denominator(10_000)
+    if result == 0 and value != 0:
+        import warnings
+        warnings.warn(
+            f'parse_scalar: {value!r} rounded to 0 by limit_denominator(10_000)',
+            stacklevel=2,
+        )
+    return result
 
 
 def scalar_to_string(scalar: Fraction) -> str | int:
@@ -137,6 +152,8 @@ def speed_to_scalar(speed: float) -> Fraction:
         raise ValueError('Speed cannot be zero')
     if speed < 0:
         raise ValueError('Speed cannot be negative')
+    if math.isinf(speed) or math.isnan(speed):
+        raise ValueError(f'Speed must be finite, got {speed}')
     denom = Fraction(speed).limit_denominator(10_000)
     if denom == 0:
         raise ValueError(f'Speed too small to represent as a rational scalar: {speed}')

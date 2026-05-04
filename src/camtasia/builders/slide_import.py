@@ -29,11 +29,11 @@ def _extract_slides_as_images(pptx_path: Path, out_dir: Path) -> list[dict[str, 
     """
     try:
         from pptx import Presentation  # type: ignore[import-untyped]
-    except ImportError:
+    except ImportError as exc:
         raise ImportError(
             "python-pptx is required for PowerPoint import. "
             "Install it with: pip install python-pptx"
-        ) from None
+        ) from exc
 
     prs = Presentation(str(pptx_path))
     slides_info: list[dict[str, str | Path]] = []

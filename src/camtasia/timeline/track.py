@@ -4,6 +4,7 @@ from __future__ import annotations
 import copy
 from fractions import Fraction
 from typing import TYPE_CHECKING, Any, cast
+import warnings
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -168,6 +169,12 @@ class Track:
         self._data = data
         self._all_tracks = _all_tracks
         self._timeline_id = _timeline_id
+        idx = data.get('trackIndex')
+        if isinstance(idx, int) and idx < 0:
+            warnings.warn(
+                f'Track has negative trackIndex={idx}; project data may be corrupt',
+                stacklevel=2,
+            )
 
     # ------------------------------------------------------------------
     # Identity / display properties
@@ -566,7 +573,11 @@ class Track:
             record['src'] = source_id
         elif clip_type in _MEDIA_FILE_TYPES:
             import warnings
-            warnings.warn('source_id is None for media file clip; using src=0', stacklevel=2)
+            warnings.warn(
+                f'source_id is None for {clip_type} clip; using src=0 as fallback. '
+                f'Pass an explicit source_id from project.media_bin to reference the correct media.',
+                stacklevel=2,
+            )
             record['src'] = 0
         record.update(kwargs)
 

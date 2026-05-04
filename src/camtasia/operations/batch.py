@@ -15,10 +15,21 @@ def apply_to_clips(
     clips: Iterable[BaseClip],
     fn: Callable[[BaseClip], Any],
 ) -> int:
-    """Apply a function to each clip. Returns count of clips processed."""
+    """Apply a function to each clip. Returns count of clips processed.
+
+    .. note::
+        If *fn* raises on a clip, earlier clips may already be mutated.
+        The exception is wrapped with context about which clip failed.
+    """
     count = 0
     for clip in clips:
-        fn(clip)
+        try:
+            fn(clip)
+        except Exception as exc:
+            raise RuntimeError(
+                f'Callback failed on clip {getattr(clip, "id", "?")} '
+                f'(after {count} successful): {exc}'
+            ) from exc
         count += 1
     return count
 
