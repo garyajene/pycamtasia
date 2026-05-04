@@ -21,6 +21,7 @@ def _available_projects():
 
 
 @pytest.mark.parametrize('project_path', _available_projects(), ids=lambda p: Path(p).stem)
+@pytest.mark.timeout(60)
 class TestRoundTrip:
     def test_load_save_reload_preserves_data(self, project_path, tmp_path):
         """Load → save → reload produces identical JSON data."""
