@@ -134,6 +134,8 @@ class TransitionList:
         """
         if left_clip_id is None and right_clip_id is None:
             raise ValueError('At least one of left_clip_id or right_clip_id must be provided')
+        if duration_ticks <= 0:
+            raise ValueError(f'duration_ticks must be positive, got {duration_ticks}')
         default_attributes = {
             'bypass': False,
             'reverse': False,

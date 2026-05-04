@@ -99,6 +99,13 @@ def export_audio(
     path = Path(out_path)
     rows = _collect_audio_clips(project, solo_track=solo_track)
 
+    if solo_track is not None and not rows:
+        import warnings
+        warnings.warn(
+            f'No audio clips found on track {solo_track!r}; output file will be empty',
+            stacklevel=2,
+        )
+
     if format == 'csv':
         with path.open('w', newline='') as f:
             writer = csv.DictWriter(f, fieldnames=_CSV_COLUMNS)

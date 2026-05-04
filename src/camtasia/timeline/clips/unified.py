@@ -43,7 +43,11 @@ class UnifiedMedia(BaseClip):
             from camtasia.timeline.clips import clip_from_dict
             audio_data = self._data.get('audio')
             if audio_data is None:
-                raise AttributeError('UnifiedMedia has no audio child; check .has_audio first')
+                raise AttributeError(
+                    'UnifiedMedia has no audio child. '
+                    'Check .has_audio before accessing. '
+                    'To add audio, use track.add_audio() as a separate clip.'
+                )
             self._audio_cache = clip_from_dict(audio_data)
         return self._audio_cache
 

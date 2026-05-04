@@ -122,14 +122,13 @@ class TestGroupTrackAddClip:
         )
         assert isinstance(clip, BaseClip)
 
-    def test_add_clip_increments_id(self, group: Group) -> None:
+    def test_add_clip_without_next_id_raises(self, group: Group) -> None:
         group_track: GroupTrack = group.tracks[0]
-        with pytest.warns(UserWarning, match='auto-generated locally-unique ID'):
-            clip: BaseClip = group_track.add_clip(
+        with pytest.raises(ValueError, match='requires next_id'):
+            group_track.add_clip(
                 'IMFile', source_id=99,
                 start_ticks=0, duration_ticks=seconds_to_ticks(2.0),
             )
-        assert clip.id == 12  # max existing is 11
 
     def test_add_clip_increases_track_length(self, group: Group) -> None:
         group_track: GroupTrack = group.tracks[0]

@@ -7,6 +7,8 @@ Each test verifies that extreme or unusual inputs either:
 """
 from __future__ import annotations
 
+import pytest
+
 from tests.integration_helpers import INTEGRATION_MARKERS, open_in_camtasia
 
 pytestmark = INTEGRATION_MARKERS
@@ -84,33 +86,16 @@ class TestTimingBoundaries:
             open_in_camtasia(project)
 
     def test_negative_start_rejected(self, project):
-        """Negative start time should produce a negative tick value.
-
-        Since the L2 API doesn't validate, the clip is created with a
-        negative start. validate() should catch this, or at minimum the
-        project should not silently produce a corrupt file.
-        """
+        """Negative start time is rejected at construction time."""
         track = project.timeline.add_track('Neg')
-        track.add_callout('neg', start_seconds=-5.0, duration_seconds=3.0)
-        project.validate()
-        # If validate catches it, good. If not, we still don't open —
-        # negative timestamps are not valid Camtasia content.
-        # Either way, the API accepted it without raising, so we verify
-        # the clip was created with a negative start tick.
-        clip = next(iter(track.clips))
-        assert clip.start_seconds < 0
+        with pytest.raises(ValueError, match='start must be non-negative'):
+            track.add_callout('neg', start_seconds=-5.0, duration_seconds=3.0)
 
     def test_negative_duration_rejected(self, project):
-        """Negative duration should produce a negative tick value.
-
-        Similar to negative start — the L2 API doesn't guard against it,
-        but validate() or Camtasia should catch it.
-        """
+        """Negative duration is rejected at construction time."""
         track = project.timeline.add_track('NegDur')
-        track.add_callout('neg', start_seconds=0.0, duration_seconds=-3.0)
-        project.validate()
-        clip = next(iter(track.clips))
-        assert clip.duration_seconds < 0
+        with pytest.raises(ValueError, match='duration must be non-negative'):
+            track.add_callout('neg', start_seconds=0.0, duration_seconds=-3.0)
 
 
 class TestClipNames:

@@ -75,7 +75,11 @@ def import_libzip(
         if info.file_size > _MAX_ZIP_ENTRY_SIZE:
             raise ValueError(f"manifest.json exceeds size limit ({info.file_size} > {_MAX_ZIP_ENTRY_SIZE})")
         manifest_data = json.loads(zf.read("manifest.json"))
+        if not isinstance(manifest_data.get("assets"), list):
+            raise ValueError("Malformed libzip manifest: 'assets' must be a list")
         for entry in manifest_data.get("assets", []):
+            if not isinstance(entry, dict) or "file" not in entry:
+                raise ValueError(f"Malformed libzip manifest: asset entry missing 'file' key: {entry!r}")
             entry_file = entry["file"]
             if not _is_safe_relative_path(entry_file):
                 raise ValueError(
@@ -85,6 +89,11 @@ def import_libzip(
             if entry_info.file_size > _MAX_ZIP_ENTRY_SIZE:
                 raise ValueError(f"{entry_file!r} exceeds size limit ({entry_info.file_size} > {_MAX_ZIP_ENTRY_SIZE})")
             asset_data = json.loads(zf.read(entry_file))
+            for required_key in ("name", "kind"):
+                if required_key not in asset_data:
+                    raise ValueError(
+                        f"Malformed libzip asset {entry_file!r}: missing '{required_key}' key"
+                    )
             thumbnail_raw = asset_data.get("thumbnail")
             if thumbnail_raw and not _is_safe_relative_path(thumbnail_raw):
                 raise ValueError(

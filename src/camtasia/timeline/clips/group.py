@@ -5,7 +5,6 @@ import copy
 from fractions import Fraction
 import sys
 from typing import TYPE_CHECKING
-import warnings
 
 if TYPE_CHECKING:  # pragma: no cover
     from collections.abc import Iterator
@@ -123,14 +122,9 @@ class GroupTrack:
             The newly created typed clip object.
         """
         if next_id is None:
-            next_id = max(
-                (int(m.get('id', 0)) for m in self._data.get('medias', [])),
-                default=0,
-            ) + 1
-            warnings.warn(
-                'GroupTrack.add_clip auto-generated locally-unique ID; '
-                'pass next_id for global uniqueness',
-                stacklevel=2,
+            raise ValueError(
+                'GroupTrack.add_clip requires next_id for global uniqueness; '
+                'use project.next_available_id to obtain one'
             )
         clip_data: dict[str, Any] = {
             '_type': clip_type,
