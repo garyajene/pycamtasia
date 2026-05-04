@@ -1,7 +1,7 @@
 blank_issues_enabled: false
 contact_links:
   - name: Documentation
-    url: https://github.com/grandmasteri/pycamtasia/tree/main/docs
+    url: https://grandmasteri.github.io/pycamtasia/
     about: Check the docs first — quickstart, cookbook, guides, API reference
   - name: Discussions
     url: https://github.com/grandmasteri/pycamtasia/discussions

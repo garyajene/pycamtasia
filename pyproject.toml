@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pycamtasia"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Python API for reading, writing, and manipulating Camtasia project files"
 readme = {file = "README.md", content-type = "text/markdown"}
 license = "MIT"
@@ -45,12 +45,12 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
-cli = ["exit-codes>=1.3.0,<2", "docopt-subcommands"]
-media = ["pymediainfo"]
+cli = ["exit-codes>=1.3.0,<2", "docopt-subcommands>=4.0,<5"]
+media = ["pymediainfo>=6.0"]
 all = ["pycamtasia[cli]", "pycamtasia[media]"]
 docs = ["sphinx", "furo", "myst-parser", "sphinx-autodoc-typehints"]
-dev = ["bumpversion", "ruff"]
-test = ["pytest", "pytest-cov", "hypothesis", "pytest-xdist", "pytest-timeout", "mypy", "jsonschema", "ruff", "filelock"]
+dev = ["bumpversion", "ruff", "mypy"]
+test = ["pytest", "pytest-cov", "hypothesis", "pytest-xdist", "pytest-timeout", "jsonschema", "filelock"]
 
 [project.urls]
 Homepage = "https://grandmasteri.github.io/pycamtasia/"
@@ -65,11 +65,14 @@ pytsc = "camtasia.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.dynamic]
+version = {attr = "camtasia.version.__version__"}
+
 [tool.setuptools.package-data]
 camtasia = ["resources/**", "py.typed"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "examples"]
 addopts = "-n auto -m 'not integration'"
 timeout = 10
 tmp_path_retention_policy = "none"

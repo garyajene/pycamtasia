@@ -4,7 +4,7 @@ Thanks for using pycamtasia. Here's how to get help:
 
 ## Documentation
 - [README](README.md) — Quick start and overview
-- [Docs site](https://github.com/grandmasteri/pycamtasia/tree/main/docs) — Guides, API reference, cookbook
+- [Docs site](https://grandmasteri.github.io/pycamtasia/) — Guides, API reference, cookbook
 - [Architecture](ARCHITECTURE.md) — How the library is structured
 - [Publishing guide](docs/development/publishing.md) — For library maintainers
 

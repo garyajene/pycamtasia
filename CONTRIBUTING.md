@@ -65,7 +65,7 @@ Before opening a PR:
 
 4. **Camtasia integration test is mandatory** for any change affecting `.tscproj` output. The JSON format is reverse-engineered — always validate in the real app.
 
-5. **100% line coverage required.** The build fails below 100%.
+5. **100% line coverage required.** The build fails below 100% for the measured subset. The following files are excluded from coverage measurement (see `[tool.coverage.run]` in pyproject.toml): `cli.py`, `frame_stamp.py`, `effects.py`, `track_media.py`, `trec_probe.py`.
 
 6. **Use [Conventional Commits](https://www.conventionalcommits.org/).** Examples: `feat: add mask effect`, `fix: cascade-delete on group clips`, `test: cover edge case in split`, `docs: update quickstart`, `chore: bump ruff`.
 

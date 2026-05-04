@@ -6,7 +6,7 @@
 [![Python versions](https://img.shields.io/pypi/pyversions/pycamtasia)](https://pypi.org/project/pycamtasia/)
 [![Tests](https://github.com/grandmasteri/pycamtasia/actions/workflows/tests.yml/badge.svg)](https://github.com/grandmasteri/pycamtasia/actions/workflows/tests.yml)
 [![Docs](https://github.com/grandmasteri/pycamtasia/actions/workflows/docs.yml/badge.svg)](https://grandmasteri.github.io/pycamtasia/)
-[![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)](https://github.com/grandmasteri/pycamtasia/actions/workflows/tests.yml)
+[![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)](https://github.com/grandmasteri/pycamtasia/actions/workflows/tests.yml "Enforced by CI via --cov-fail-under=100")
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/grandmasteri/pycamtasia/blob/main/LICENSE)
 
 > ✨ Active development — this is the initial public release. API may evolve before 1.0.0.
@@ -17,7 +17,7 @@
 
 ## Why pycamtasia?
 
-Camtasia projects are opaque bundles of JSON, media, and recordings. **pycamtasia** gives you a clean Python API to create, inspect, and transform them — so you can automate video production pipelines, batch-apply effects, generate projects from scripts, and integrate Camtasia into CI workflows. The library is tested with 4,900+ tests at 100% line coverage across 92 source files, with full mypy and ruff compliance.
+Camtasia projects are opaque bundles of JSON, media, and recordings. **pycamtasia** gives you a clean Python API to create, inspect, and transform them — so you can automate video production pipelines, batch-apply effects, generate projects from scripts, and integrate Camtasia into CI workflows. The library is tested with 4,900+ tests at 100% line coverage of the core library (CLI and legacy modules excluded) across 92 source files, with full mypy and ruff compliance.
 
 ## Installation
 

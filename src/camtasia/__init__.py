@@ -102,6 +102,9 @@ from camtasia.types import (
 )
 from camtasia.validation import ValidationIssue, validate_all, validate_caption_accessibility
 
+# Version
+from camtasia.version import __version__
+
 __all__ = [
     # Timing
     "EDIT_RATE",
@@ -164,6 +167,8 @@ __all__ = [
     "ValidationIssue",
     "ValidationLevel",
     "Word",
+    # Version
+    "__version__",
     "apply_theme",
     "build_from_screenplay",
     "clip_from_dict",
