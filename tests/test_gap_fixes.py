@@ -1,15 +1,12 @@
 """Tests for verified test gaps — REV-test_gaps-006,008,010,011,012."""
 from __future__ import annotations
 
-import json
-import shutil
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+import shutil
 
 import pytest
 
 from camtasia.timing import EDIT_RATE
-
 
 RESOURCES = Path(__file__).parent.parent / 'src' / 'camtasia' / 'resources'
 

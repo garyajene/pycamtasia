@@ -1,6 +1,8 @@
 """Tests for camtasia.color module — hex_rgb function and RGBA class."""
 from __future__ import annotations
 
+from hypothesis import given
+from hypothesis import strategies as st
 import pytest
 
 from camtasia.color import RGBA, hex_rgb
@@ -138,9 +140,6 @@ class TestHexRgb4Digit:
 
 
 # ── Hypothesis property-based tests (REV-test_quality-015) ──────────
-
-from hypothesis import given
-from hypothesis import strategies as st
 
 
 @given(r=st.integers(0, 255), g=st.integers(0, 255), b=st.integers(0, 255), a=st.integers(0, 255))

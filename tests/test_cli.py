@@ -1,14 +1,13 @@
 """Tests for camtasia.cli module."""
 from __future__ import annotations
 
-import shutil
 from pathlib import Path
+import shutil
 from unittest.mock import patch
 
 import pytest
 
 from camtasia.cli import _check_cli_deps, main
-
 
 RESOURCES = Path(__file__).parent.parent / 'src' / 'camtasia' / 'resources'
 
@@ -27,9 +26,8 @@ class TestCheckCliDeps:
         _check_cli_deps()
 
     def test_exits_when_deps_missing(self):
-        with patch.dict('sys.modules', {'docopt_subcommands': None}):
-            with pytest.raises(SystemExit):
-                _check_cli_deps()
+        with patch.dict('sys.modules', {'docopt_subcommands': None}), pytest.raises(SystemExit):
+            _check_cli_deps()
 
 
 class TestMainNewProject:

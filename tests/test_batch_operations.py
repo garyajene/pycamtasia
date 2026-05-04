@@ -74,7 +74,7 @@ class TestBatchWithRealClips:
     def test_scale_all_sets_scale(self, project):
         track = project.timeline.tracks[0]
         c = track.add_callout('D', start_seconds=0, duration_seconds=2)
-        with pytest.warns(DeprecationWarning):
+        with pytest.warns(DeprecationWarning, match='deprecated'):
             scale_all([c], 1.5)
         sx, sy = c.scale
         assert abs(sx - 1.5) < 0.01
