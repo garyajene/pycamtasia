@@ -68,7 +68,7 @@ def _build_json_report(project: Project, *, include_nested: bool = True) -> dict
     return {
         'project': str(project.file_path.name),
         'canvas': {'width': project.width, 'height': project.height},
-        'duration_seconds': round(project.total_duration_seconds(), 3),
+        'duration_seconds': round(project.duration_seconds, 3),
         'track_count': project.timeline.track_count,
         'tracks': tracks,
         'media_count': len(project.media_bin),
@@ -81,7 +81,7 @@ def _build_markdown_report(project: Project, *, include_nested: bool = True) -> 
         f'# Project Report: {project.file_path.name}',
         '',
         f'**Canvas:** {project.width}x{project.height}',
-        f'**Duration:** {project.total_duration_seconds():.1f}s',
+        f'**Duration:** {project.duration_seconds:.1f}s',
         f'**Tracks:** {project.timeline.track_count}',
         f'**Media:** {len(project.media_bin)} items',
         '',

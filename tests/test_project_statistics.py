@@ -12,6 +12,8 @@ class TestStatistics:
             'title', 'duration_seconds', 'duration_formatted', 'resolution',
             'track_count', 'clip_count', 'group_count', 'effect_count',
             'transition_count', 'media_count', 'empty_tracks', 'clip_density',
+            'file_path', 'version', 'frame_rate', 'sample_rate',
+            'authoring_client', 'has_screen_recording', 'validation_issues',
         }
         assert set(stats.keys()) == expected_keys
 

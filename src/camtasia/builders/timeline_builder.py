@@ -110,7 +110,7 @@ class TimelineBuilder:
 
         The image starts at time 0 and fills the given duration. If
         ``duration`` is None, the image is placed for the entire current
-        timeline (project.total_duration_seconds()).
+        timeline (project.duration_seconds).
 
         Args:
             file_path: Path to the background image.
@@ -123,7 +123,7 @@ class TimelineBuilder:
         """
         media = self._project.import_media(Path(file_path))
         track = self._project.timeline.get_or_create_track(track_name)
-        effective_duration = duration if duration is not None else self._project.total_duration_seconds()
+        effective_duration = duration if duration is not None else self._project.duration_seconds
         return track.add_image(media.id, start_seconds=0.0, duration_seconds=effective_duration)
 
     def add_background_video(
@@ -154,7 +154,7 @@ class TimelineBuilder:
             # Use native video duration if available via the media entry,
             # otherwise fall back to the project total duration.
             native = getattr(media, 'duration_seconds', None)
-            duration = float(native) if native else self._project.total_duration_seconds()
+            duration = float(native) if native else self._project.duration_seconds
         clip = track.add_clip(
             'VMFile', media.id, start=0, duration=int(duration * 705600000),
         )

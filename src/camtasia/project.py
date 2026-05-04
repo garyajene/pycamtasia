@@ -544,13 +544,16 @@ class Project:
             track_name: Display name of the track to remove.
 
         Returns:
-            True if a matching track was found and removed, False otherwise.
+            True if a matching track was found and removed.
+
+        Raises:
+            KeyError: If no track with the given name exists.
         """
         for track in self.timeline.tracks:
             if track.name == track_name:
                 self.timeline.remove_track(track.index)
                 return True
-        return False
+        raise KeyError(f'Track not found: {track_name}')
 
     @property
     def clip_count(self) -> int:
@@ -596,7 +599,7 @@ class Project:
     @property
     def duration_seconds(self) -> float:
         """Total project duration in seconds."""
-        return self.total_duration_seconds()
+        return self.timeline.total_duration_seconds()
 
     @property
     def duration_formatted(self) -> str:
@@ -1074,7 +1077,7 @@ class Project:
         structure matches the schema derived from 93 TechSmith sample projects.
         """
         return validate_against_schema(self._data)
-    def validate_and_report(self) -> str:
+    def validation_report(self) -> str:
         """Run validation and return a human-readable report."""
         validation_issues: list[ValidationIssue] = self.validate()
         if not validation_issues:
@@ -1083,6 +1086,19 @@ class Project:
         for issue in validation_issues:
             report_lines.append(f'  [{issue.level}] {issue.message}')
         return '\n'.join(report_lines)
+
+    def validate_and_report(self) -> str:
+        """Run validation and return a human-readable report.
+
+        .. deprecated:: Use :meth:`validation_report` instead.
+        """
+        import warnings
+        warnings.warn(
+            'validate_and_report() is deprecated, use validation_report() instead',
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return self.validation_report()
 
     def repair(self) -> dict[str, int]:
         """Remove stale transitions and fix clip overlaps. Returns counts of fixes applied."""
@@ -1394,6 +1410,13 @@ class Project:
             'media_count': len(list(self.media_bin)),
             'empty_tracks': len(self.empty_tracks),
             'clip_density': self.timeline.clip_density,
+            'file_path': str(self.file_path),
+            'version': self.version,
+            'frame_rate': self.frame_rate,
+            'sample_rate': self.sample_rate,
+            'authoring_client': str(self.authoring_client) if self.authoring_client else None,
+            'has_screen_recording': self.has_screen_recording,
+            'validation_issues': len(self.validate()),
         }
 
     def to_markdown_report(self) -> str:
@@ -1420,18 +1443,19 @@ class Project:
         return '\n'.join(lines)
 
     def info(self) -> dict[str, Any]:
-        """Comprehensive project information dict."""
-        stats = self.statistics()
-        return {
-            **stats,
-            'file_path': str(self.file_path),
-            'version': self.version,
-            'frame_rate': self.frame_rate,
-            'sample_rate': self.sample_rate,
-            'authoring_client': str(self.authoring_client) if self.authoring_client else None,
-            'has_screen_recording': self.has_screen_recording,
-            'validation_issues': len(self.validate()),
-        }
+        """Comprehensive project information dict.
+
+        .. deprecated::
+            Use :meth:`statistics` instead, which now includes all fields
+            previously exclusive to ``info()``.
+        """
+        import warnings
+        warnings.warn(
+            'info() is deprecated, use statistics() instead',
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return self.statistics()
 
     def health_check(self) -> HealthCheckResult:
         """Run comprehensive project health check.
@@ -1504,7 +1528,7 @@ class Project:
         lines = [
             f'Project: {self.file_path.name}',
             f'Canvas: {self.width}x{self.height} @ {self.frame_rate}fps',
-            f'Duration: {self.total_duration_seconds():.1f}s',
+            f'Duration: {self.duration_seconds:.1f}s',
             f'Tracks: {self.timeline.track_count} ({len(self.timeline.tracks_with_clips)} with clips)',
             f'Clips: {self.timeline.total_clip_count}',
             f'Media: {self.media_count} items',
@@ -1523,9 +1547,18 @@ class Project:
     def total_duration_seconds(self) -> float:
         """Total timeline duration in seconds.
 
+        .. deprecated::
+            Use the :attr:`duration_seconds` property instead.
+
         Returns:
             Duration in seconds, delegated to the timeline.
         """
+        import warnings
+        warnings.warn(
+            'total_duration_seconds() is deprecated, use the duration_seconds property instead',
+            DeprecationWarning,
+            stacklevel=2,
+        )
         return self.timeline.total_duration_seconds()
 
     def export_frame(
@@ -1602,12 +1635,22 @@ class Project:
     def find_media_by_suffix(self, suffix: str) -> list[Media]:
         """Return all media entries whose source path ends with *suffix*.
 
+        .. deprecated::
+            Use :meth:`find_media_by_extension` instead, which normalizes
+            case and strips leading dots for safer matching.
+
         Args:
             suffix: Extension or suffix to match (e.g. ``'.png'``).
 
         Returns:
             List of matching Media entries.
         """
+        import warnings
+        warnings.warn(
+            'find_media_by_suffix is deprecated, use find_media_by_extension instead',
+            DeprecationWarning,
+            stacklevel=2,
+        )
         return [m for m in self.media_bin if str(m.source).endswith(suffix)]
 
     def find_media_by_extension(self, ext: str) -> list[Media]:
@@ -1636,7 +1679,7 @@ class Project:
         Returns:
             The created clip.
         """
-        existing = self.find_media_by_suffix('.tscshadervid')
+        existing = self.find_media_by_extension('tscshadervid')
         if existing:
             # Only reuse if it's a 2-color gradient shader (has Color0/Color1 effectDef)
             gradient_media = None
@@ -1824,7 +1867,7 @@ class Project:
         Returns:
             The created video clip.
         """
-        existing = self.find_media_by_suffix('.tscshadervid')
+        existing = self.find_media_by_extension('tscshadervid')
         if existing:
             # Only reuse if it's NOT a 2-color gradient (i.e. not Color0/Color1 only)
             shader_media = None
@@ -2053,8 +2096,8 @@ class Project:
     def __str__(self) -> str:
         return f'{self.title} ({self.total_duration_formatted}, {self.track_count} tracks, {self.clip_count} clips)'
 
-    def diff(self, other: Project) -> dict[str, Any]:
-        """Compare this project with another and return differences."""
+    def diff_fields(self, other: Project) -> dict[str, Any]:
+        """Compare this project with another and return changed fields."""
         diffs: dict[str, Any] = {}
         if self.title != other.title:
             diffs['title'] = (self.title, other.title)
@@ -2069,6 +2112,15 @@ class Project:
         if self_media != other_media:
             diffs['media_count'] = (self_media, other_media)
         return diffs
+
+    def diff(self, other: Project) -> dict[str, Any]:
+        """Compare this project with another and return differences.
+
+        .. deprecated:: Use :meth:`diff_fields` instead.
+        """
+        import warnings
+        warnings.warn('diff() is deprecated, use diff_fields() instead', DeprecationWarning, stacklevel=2)
+        return self.diff_fields(other)
 
     def strip_audio(self) -> int:
         """Remove all audio clips from all tracks. Returns count removed."""
@@ -2110,10 +2162,8 @@ class Project:
         if history_file_path.exists():
             self._history = ChangeHistory.from_json(history_file_path.read_text())
 
-    def diff_from(self, other: Project) -> list[dict[str, Any]]:
-        """Return JSON Patch operations showing differences from another project.
-
-        Useful for comparing two versions of the same project.
+    def diff_patch(self, other: Project) -> list[dict[str, Any]]:
+        """Return RFC 6902 JSON Patch operations showing differences from another project.
 
         Args:
             other: The project to compare against.
@@ -2125,9 +2175,18 @@ class Project:
         patch = jsonpatch.make_patch(other._data, self._data)
         return patch.patch  # type: ignore[no-any-return]
 
+    def diff_from(self, other: Project) -> list[dict[str, Any]]:
+        """Return JSON Patch operations showing differences from another project.
+
+        .. deprecated:: Use :meth:`diff_patch` instead.
+        """
+        import warnings
+        warnings.warn('diff_from() is deprecated, use diff_patch() instead', DeprecationWarning, stacklevel=2)
+        return self.diff_patch(other)
+
     def diff_summary(self, other: Project) -> str:
         """Human-readable summary of differences from another project."""
-        patch_operations = self.diff_from(other)
+        patch_operations = self.diff_patch(other)
         if not patch_operations:
             return 'No differences'
         operation_counts: dict[str, int] = {}
@@ -2182,6 +2241,7 @@ class Project:
         title_text: str,
         start_seconds: float = 0.0,
         duration_seconds: float = 5.0,
+        *,
         track_name: str = 'Titles',
         font_name: str = 'Helvetica Neue',
         font_weight: str = 'Bold',
@@ -2487,19 +2547,42 @@ class Project:
     def add_section_divider(
         self,
         title_text: str,
-        at_seconds: float,
+        start_seconds: float | None = None,
         duration_seconds: float = 3.0,
         track_name: str = 'Section Dividers',
         fade_seconds: float = 0.5,
+        *,
+        at_seconds: float | None = None,
     ) -> BaseClip:
         """Add a section divider title card at the specified time.
 
         Creates a full-screen text callout that serves as a visual
         separator between sections of the video.
+
+        .. note::
+            This method also adds a timeline marker at ``start_seconds``
+            with the divider's title text. To add a divider without a
+            marker, use :meth:`add_title_card` directly.
+
+        Args:
+            title_text: The divider text.
+            start_seconds: Timeline position in seconds.
+            at_seconds: Deprecated alias for *start_seconds*.
         """
+        if at_seconds is not None:
+            import warnings
+            warnings.warn(
+                'at_seconds is deprecated, use start_seconds instead',
+                DeprecationWarning,
+                stacklevel=2,
+            )
+            if start_seconds is None:
+                start_seconds = at_seconds
+        if start_seconds is None:
+            raise TypeError('add_section_divider() missing required argument: start_seconds')
         track = self.timeline.get_or_create_track(track_name)
         callout = track.add_callout(
-            title_text, at_seconds, duration_seconds,
+            title_text, start_seconds, duration_seconds,
             font_size=48.0,
         )
         if fade_seconds > 0:
@@ -2507,7 +2590,7 @@ class Project:
             callout.fade_out(fade_seconds)
         # Add a marker at this section
         from camtasia.timing import seconds_to_ticks
-        self.timeline.markers.add(title_text, seconds_to_ticks(at_seconds))
+        self.timeline.markers.add(title_text, seconds_to_ticks(start_seconds))
         return callout
 
     def add_end_card(
@@ -2706,10 +2789,14 @@ class Project:
         return count
 
     def mute_track(self, track_name: str) -> bool:
-        """Mute a track by name. Returns True if found."""
+        """Mute a track by name. Returns True if found.
+
+        Raises:
+            KeyError: If no track with the given name exists.
+        """
         track = self.timeline.find_track_by_name(track_name)
         if track is None:
-            return False
+            raise KeyError(f'Track not found: {track_name}')
         track.audio_muted = True
         return True
 
@@ -2756,7 +2843,7 @@ class Project:
         self,
         audio_path: str | Path,
         sample_rate: int = 48000,
-    ) -> Any:
+    ) -> Media:
         """Convert audio to WAV (if needed) and import into the project.
 
         Automatically converts compressed audio formats to PCM WAV
@@ -2980,22 +3067,26 @@ class Project:
         return count
 
     def solo_track(self, track_name: str) -> bool:
-        """Solo a track by name (mute all others). Returns True if found."""
+        """Solo a track by name (mute all others). Returns True if found.
+
+        Raises:
+            KeyError: If no track with the given name exists.
+        """
         target = self.timeline.find_track_by_name(track_name)
         if target is None:
-            return False
+            raise KeyError(f'Track not found: {track_name}')
         for track in self.timeline.tracks:
             track.audio_muted = track.name != track_name
         return True
 
-    def remove_orphaned_media(self) -> int:
+    def remove_orphaned_media(self) -> list[int]:
         """Remove media bin entries not referenced by any clip.
 
         Returns:
-            Number of media entries removed.
+            List of removed media IDs.
         """
         from camtasia.operations.cleanup import remove_orphaned_media as _remove
-        return len(_remove(self))
+        return _remove(self)
 
     def health_report(self) -> str:
         """Generate a comprehensive project health report."""

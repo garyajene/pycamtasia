@@ -57,11 +57,35 @@ def fade_all(
 
 
 def scale_all(clips: Iterable[BaseClip], factor: float) -> int:
+    """Set uniform scale on all clips.
+
+    .. deprecated:: Use :func:`scale_to_all` instead.
+    """
+    import warnings
+    warnings.warn('scale_all is deprecated, use scale_to_all instead', DeprecationWarning, stacklevel=2)
+    return scale_to_all(clips, factor)
+
+
+def scale_to_all(clips: Iterable[BaseClip], factor: float) -> int:
     """Set uniform scale on all clips."""
     return apply_to_clips(clips, lambda c: c.scale_to(factor))
 
 
 def move_all(
+    clips: Iterable[BaseClip],
+    dx: float = 0.0,
+    dy: float = 0.0,
+) -> int:
+    """Offset all clips by (dx, dy) from their current position.
+
+    .. deprecated:: Use :func:`move_by_all` instead.
+    """
+    import warnings
+    warnings.warn('move_all is deprecated, use move_by_all instead', DeprecationWarning, stacklevel=2)
+    return move_by_all(clips, dx, dy)
+
+
+def move_by_all(
     clips: Iterable[BaseClip],
     dx: float = 0.0,
     dy: float = 0.0,

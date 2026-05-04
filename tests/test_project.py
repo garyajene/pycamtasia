@@ -801,9 +801,9 @@ def test_remove_track_by_name_found(project):
 
 
 def test_remove_track_by_name_not_found(project):
-    """remove_track_by_name returns False when no track matches."""
-    removed: bool = project.remove_track_by_name('NonExistent')
-    assert removed is False
+    """remove_track_by_name raises KeyError when no track matches."""
+    with pytest.raises(KeyError, match='Track not found'):
+        project.remove_track_by_name('NonExistent')
 
 
 def test_remove_track_by_name_only_first(project):

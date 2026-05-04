@@ -5,6 +5,7 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock
+import warnings
 
 import pytest
 
@@ -1082,34 +1083,46 @@ def test_find_clips_without_effects():
 
 def test_track_is_muted():
     track = _make_track()
-    assert track.is_muted is False
-    track.is_muted = True
-    assert track.is_muted is True
-    assert track.audio_muted is True
+    with warnings.catch_warnings(record=True) as w:
+        warnings.simplefilter('always')
+        assert track.is_muted is False
+        track.is_muted = True
+        assert track.is_muted is True
+        assert track.audio_muted is True
+        assert sum(1 for x in w if issubclass(x.category, DeprecationWarning)) >= 1
 
 
 def test_track_is_hidden():
     track = _make_track()
-    assert track.is_hidden is False
-    track.is_hidden = True
-    assert track.is_hidden is True
-    assert track.video_hidden is True
+    with warnings.catch_warnings(record=True) as w:
+        warnings.simplefilter('always')
+        assert track.is_hidden is False
+        track.is_hidden = True
+        assert track.is_hidden is True
+        assert track.video_hidden is True
+        assert sum(1 for x in w if issubclass(x.category, DeprecationWarning)) >= 1
 
 
 def test_track_is_solo():
     track = _make_track()
-    assert track.is_solo is False
-    track.is_solo = True
-    assert track.is_solo is True
-    assert track.solo is True
+    with warnings.catch_warnings(record=True) as w:
+        warnings.simplefilter('always')
+        assert track.is_solo is False
+        track.is_solo = True
+        assert track.is_solo is True
+        assert track.solo is True
+        assert sum(1 for x in w if issubclass(x.category, DeprecationWarning)) >= 1
 
 
 def test_track_is_magnetic():
     track = _make_track()
-    assert track.is_magnetic is False
-    track.is_magnetic = True
-    assert track.is_magnetic is True
-    assert track.magnetic is True
+    with warnings.catch_warnings(record=True) as w:
+        warnings.simplefilter('always')
+        assert track.is_magnetic is False
+        track.is_magnetic = True
+        assert track.is_magnetic is True
+        assert track.magnetic is True
+        assert sum(1 for x in w if issubclass(x.category, DeprecationWarning)) >= 1
 
 
 
