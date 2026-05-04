@@ -106,11 +106,11 @@ class TestValidateAll:
         )
         issues = validate_all(data)
         messages = ' '.join(i.message for i in issues)
-        assert 'Duplicate clip ID 1' in messages
-        assert 'trackIndex=5' in messages
-        assert 'leftMedia=999' in messages
-        assert "'name'" in messages
-        assert 'trackAttributes length' in messages
+        assert 'Duplicate clip ID 1' in messages, f'Expected duplicate-ID issue, got: {issues}'
+        assert 'trackIndex=5' in messages, f'Expected trackIndex issue, got: {issues}'
+        assert 'leftMedia=999' in messages, f'Expected stale-ref issue, got: {issues}'
+        assert "'name'" in messages, f'Expected missing-name issue, got: {issues}'
+        assert 'trackAttributes length' in messages, f'Expected trackAttributes issue, got: {issues}'
 
     def test_returns_list_of_validation_issues(self):
         data = _make_data([{'medias': [{'id': 1}, {'id': 1}]}])

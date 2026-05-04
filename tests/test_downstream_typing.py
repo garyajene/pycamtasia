@@ -33,6 +33,7 @@ def process_project(path: str) -> None:
 '''
 
 
+@pytest.mark.slow
 @pytest.mark.skipif(
     sys.version_info < (3, 11),
     reason="mypy consumer test only runs on 3.11+ (Self type)",

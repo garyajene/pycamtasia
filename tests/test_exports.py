@@ -19,3 +19,9 @@ def test_all_clip_types_importable():
 def test_all_in_all():
     for name in CLIP_TYPES:
         assert name in camtasia.__all__, f"{name} not in camtasia.__all__"
+
+
+def test_clip_types_are_classes():
+    for name in CLIP_TYPES:
+        cls = getattr(camtasia, name)
+        assert isinstance(cls, type), f"{name} is not a class, got {type(cls)}"
