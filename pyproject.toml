@@ -46,7 +46,7 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
-cli = ["exit-codes>=1.3.0,<2", "docopt-subcommands"]
+cli = ["exit-codes>=1.3.0,<2", "docopt-subcommands>=4.0,<5"]
 media = ["pymediainfo"]
 all = ["pycamtasia[cli]", "pycamtasia[media]"]
 docs = ["sphinx", "furo", "myst-parser", "sphinx-autodoc-typehints"]
