@@ -43,12 +43,15 @@ class Media:
         """Relative path to the media file within the project bundle.
 
         Raises:
-            ValueError: If the stored path is absolute or contains ``..``
-                components (potential path traversal from untrusted JSON).
+            ValueError: If the stored path contains ``..`` components
+                (potential path traversal from untrusted JSON). Absolute
+                paths are allowed because legitimate Camtasia projects
+                reference media by its original absolute location
+                (e.g., ``/Users/me/Videos/clip.mp4``).
         """
         raw = self._data["src"]
         p = Path(raw)
-        if p.is_absolute() or '..' in p.parts:
+        if '..' in p.parts:
             raise ValueError(
                 f"Unsafe media source path in project JSON: {raw!r}"
             )

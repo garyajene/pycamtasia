@@ -1092,9 +1092,12 @@ class TestValidateOverlaps:
             {'id': 2, '_type': 'VMFile', 'start': 100, 'duration': 200},
         ]
         issues = project.validate()
-        overlap_issues = [i for i in issues if 'Overlapping' in i.message]
-        assert 'clip 1' in overlap_issues[0].message
-        assert 'clip 2' in overlap_issues[0].message
+        # Overlap is now detected by validate_all's _check_clip_overlap_on_track.
+        # Message format: "track[N] clip id=X ends at Y overlapping clip id=Z starting at W"
+        overlap_issues = [i for i in issues if 'overlap' in i.message.lower()]
+        assert overlap_issues, f"expected overlap issue, got: {[i.message for i in issues]}"
+        assert 'id=1' in overlap_issues[0].message
+        assert 'id=2' in overlap_issues[0].message
 
 
 

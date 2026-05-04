@@ -15,7 +15,7 @@ def test_default_output_replaces_extension(mock_run):
     assert result == Path('/tmp/voice.wav')
     mock_run.assert_called_once_with(
         ['ffmpeg', '-y', '-i', '/tmp/voice.mp3', '-acodec', 'pcm_s16le',
-         '-ar', '48000', '/tmp/voice.wav'],
+         '-ar', '48000', '--', '/tmp/voice.wav'],
         capture_output=True, check=True,
     )
 

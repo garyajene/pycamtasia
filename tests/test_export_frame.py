@@ -16,7 +16,7 @@ def test_export_frame_calls_ffmpeg_correctly(mock_run, project):
 
     mock_run.assert_called_once_with(
         ['ffmpeg', '-ss', '5.0', '-i', str(video),
-         '-frames:v', '1', '-q:v', '2', '/tmp/out.png'],
+         '-frames:v', '1', '-q:v', '2', '--', '/tmp/out.png'],
         capture_output=True, text=True,
     )
 
