@@ -40,8 +40,19 @@ class Media:
 
     @property
     def source(self) -> Path:
-        """Relative path to the media file within the project bundle."""
-        return Path(self._data["src"])
+        """Relative path to the media file within the project bundle.
+
+        Raises:
+            ValueError: If the stored path is absolute or contains ``..``
+                components (potential path traversal from untrusted JSON).
+        """
+        raw = self._data["src"]
+        p = Path(raw)
+        if p.is_absolute() or '..' in p.parts:
+            raise ValueError(
+                f"Unsafe media source path in project JSON: {raw!r}"
+            )
+        return p
 
     @property
     def identity(self) -> str:
@@ -481,6 +492,7 @@ class MediaBin:
         if not file_path.exists():
             raise FileNotFoundError(file_path)
 
+        original_path = file_path
         if validate_format:
             file_path = _validate_media_format(
                 file_path, auto_convert=auto_convert,
@@ -531,6 +543,10 @@ class MediaBin:
             suffix += 1
         media_dir.mkdir(parents=True)
         dest = shutil.copy(file_path, media_dir)
+
+        # Clean up intermediate converted file (created by auto_convert)
+        if file_path != original_path:
+            file_path.unlink(missing_ok=True)
 
         next_media_id = self.next_id()
         rel_path = './' + str(Path(dest).relative_to(self._root_path))
@@ -612,7 +628,7 @@ def _detect_codec(file_path: Path) -> str | None:
                 "-select_streams", "v:0",
                 "-show_entries", "stream=codec_name",
                 "-of", "json",
-                str(file_path),
+                "--", str(file_path),
             ],
             capture_output=True, text=True, timeout=10,
         )
@@ -627,7 +643,7 @@ def _detect_codec(file_path: Path) -> str | None:
                 "-select_streams", "a:0",
                 "-show_entries", "stream=codec_name",
                 "-of", "json",
-                str(file_path),
+                "--", str(file_path),
             ],
             capture_output=True, text=True, timeout=10,
         )
@@ -676,7 +692,7 @@ def _validate_media_format(
     try:
         converted = file_path.with_suffix(f".converted{ext}")
         subprocess.run(
-            ["ffmpeg", "-y", "-i", str(file_path), str(converted)],
+            ["ffmpeg", "-y", "-i", str(file_path), "--", str(converted)],
             capture_output=True, timeout=60, check=True,
         )
         return converted

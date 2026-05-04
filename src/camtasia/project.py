@@ -7,6 +7,7 @@ import copy
 from fractions import Fraction
 from importlib import resources as importlib_resources
 import json
+import os
 from pathlib import Path
 import shutil
 from typing import TYPE_CHECKING, Any, ClassVar, cast
@@ -132,7 +133,7 @@ def _probe_media_ffprobe(path: Path) -> dict:
     try:
         out = _sp.run(
             ['ffprobe', '-v', 'quiet', '-show_entries', 'stream=width,height',
-             '-of', 'csv=p=0', str(path)],
+             '-of', 'csv=p=0', '--', str(path)],
             capture_output=True, text=True, timeout=10,
         )
         parts = out.stdout.strip().split('\n')[0].split(',')
@@ -146,7 +147,7 @@ def _probe_media_ffprobe(path: Path) -> dict:
     try:
         out = _sp.run(
             ['ffprobe', '-v', 'quiet', '-show_entries', 'format=duration',
-             '-of', 'csv=p=0', str(path)],
+             '-of', 'csv=p=0', '--', str(path)],
             capture_output=True, text=True, timeout=10,
         )
         val = out.stdout.strip()
@@ -159,7 +160,7 @@ def _probe_media_ffprobe(path: Path) -> dict:
     try:
         out = _sp.run(
             ['ffprobe', '-v', 'quiet', '-print_format', 'json',
-             '-show_streams', str(path)],
+             '-show_streams', '--', str(path)],
             capture_output=True, text=True, timeout=10,
         )
         import json as _json
@@ -240,7 +241,8 @@ class Project:
     def __init__(self, file_path: Path, encoding: str | None = None) -> None:
         self._file_path = file_path
         self._encoding = encoding
-        pf = self._project_file
+        self._resolved_project_file = self._find_project_file()
+        pf = self._resolved_project_file
         file_size = pf.stat().st_size
         if file_size > _MAX_PROJECT_FILE_SIZE:
             raise ValueError(
@@ -316,6 +318,13 @@ class Project:
                 track.add_clip(...)
 
             project.undo()  # reverts the block
+
+        .. note::
+
+            Each ``track_changes`` block deep-copies the entire project
+            data on entry (~38 ms at 10 000 clips) and computes a JSON
+            patch on exit.  For batch operations, wrap all mutations in a
+            **single** block rather than one block per mutation.
         """
         return _ChangeTracker(self, description)
 
@@ -955,7 +964,7 @@ class Project:
         return replacement_count
 
     @staticmethod
-    def _flatten_parameters(obj: Any) -> None:
+    def _flatten_parameters(obj: Any) -> list[tuple[dict, str, dict]]:
         """Convert parameter dicts without keyframes to bare defaultValues.
 
         Camtasia v10 saves parameters as scalar values when there are no
@@ -963,21 +972,38 @@ class Project:
         ``{"type": ..., "defaultValue": X, ...}`` with just ``X`` when
         the dict has no ``"keyframes"`` key.  Dicts that also carry a
         ``"name"`` key (effectDef entries) are left untouched.
+
+        Returns a list of (parent_dict, key, original_value) tuples that
+        can be passed to ``_unflatten_parameters`` to restore the original
+        state.
         """
-        if isinstance(obj, dict):
-            for key in list(obj):
-                val = obj[key]
-                if (isinstance(val, dict)
-                        and 'type' in val and 'defaultValue' in val
-                        and 'name' not in val and 'keyframes' not in val
-                        and 'interp' not in val and 'uiHints' not in val
-                        and 'valueBounds' not in val):
-                    obj[key] = val['defaultValue']
-                else:
-                    Project._flatten_parameters(val)
-        elif isinstance(obj, list):
-            for item in obj:
-                Project._flatten_parameters(item)
+        undos: list[tuple[dict, str, dict]] = []
+
+        def _walk(node: Any) -> None:
+            if isinstance(node, dict):
+                for key in list(node):
+                    val = node[key]
+                    if (isinstance(val, dict)
+                            and 'type' in val and 'defaultValue' in val
+                            and 'name' not in val and 'keyframes' not in val
+                            and 'interp' not in val and 'uiHints' not in val
+                            and 'valueBounds' not in val):
+                        undos.append((node, key, val))
+                        node[key] = val['defaultValue']
+                    else:
+                        _walk(val)
+            elif isinstance(node, list):
+                for item in node:
+                    _walk(item)
+
+        _walk(obj)
+        return undos
+
+    @staticmethod
+    def _unflatten_parameters(undos: list[tuple[dict, str, dict]]) -> None:
+        """Restore parameter dicts that were flattened by _flatten_parameters."""
+        for parent, key, original in reversed(undos):
+            parent[key] = original
 
     def validate(self) -> list[ValidationIssue]:
         """Check for common project issues.
@@ -1048,16 +1074,11 @@ class Project:
         except (TypeError, KeyError, AttributeError) as exc:
             issues.append(ValidationIssue('error', f'Corrupted project structure: {exc}'))
 
-        # Overlapping clips
-        try:
-            for track in self.timeline.tracks:
-                for clip_a_id, clip_b_id in track.overlaps():
-                    issues.append(ValidationIssue(
-                        'warning',
-                        f'Overlapping clips on track {track.name!r}: clip {clip_a_id} and clip {clip_b_id}',
-                    ))
+        # Overlapping clips — already checked by _check_clip_overlap_on_track
+        # in validate_all() above; no need to duplicate via track.overlaps().
 
-            # Orphaned media
+        # Orphaned media
+        try:
             for media in media_bin_iter:
                 if media.id not in referenced_ids:
                     issues.append(ValidationIssue('warning', f'Orphaned media not used by any clip: {media.source}', media.id))
@@ -1140,26 +1161,34 @@ class Project:
                 track._data['medias'] = [m for m in track._data['medias'] if id(m) not in to_remove]
         return fixes_applied
 
-    def save(self) -> None:
+    def save(self, *, validate: bool = True) -> None:
         """Write the current project state to disk.
+
+        Args:
+            validate: If True (default), run advisory validation and warn
+                on errors before saving. Set to False to skip validation
+                for faster saves. Per D-003, validation never blocks saving.
 
         Matches Camtasia's ``NSJSONSerialization`` JSON formatting to
         avoid parser crashes with ``.trec`` screen recordings.
         """
         import re
 
-        for issue in self.validate():
-            if issue.level == 'error':
-                warnings.warn(f'[{issue.level}] {issue.message}', stacklevel=2)
+        if validate:
+            for issue in self.validate():
+                if issue.level == 'error':
+                    warnings.warn(f'[{issue.level}] {issue.message}', stacklevel=2)
 
-        save_data = copy.deepcopy(self._data)
-        self._flatten_parameters(save_data)
+        save_data = self._data
+        undos = self._flatten_parameters(save_data)
 
         # Step 1: Standard pretty-print, preserving extreme floats
         # Python converts -1.79769e+308 to -inf during json.loads, then
         # json.dumps writes -Infinity which Camtasia cannot parse.
         text = json.dumps(save_data, indent=2, ensure_ascii=False,
                           allow_nan=True)
+        # Restore flattened parameters so self._data is unchanged
+        self._unflatten_parameters(undos)
         # Replace -Infinity/Infinity/NaN with the original extreme values
         # Use a regex that skips quoted strings to avoid corrupting filenames
         # Short-circuit: only run the expensive regex if special values exist
@@ -1217,9 +1246,11 @@ class Project:
         # Step 5: Add trailing space after commas at end of lines
         text = re.sub(r',\n', ', \n', text)
 
-        with self._project_file.open(mode='wt', encoding=self._encoding) as handle:
-            handle.write(text)
-            handle.write('\n')
+        # Atomic write: write to temp file then rename into place
+        target = self._project_file
+        tmp = target.with_suffix('.tscproj.tmp')
+        tmp.write_text(text + '\n', encoding=self._encoding)
+        os.replace(str(tmp), str(target))
 
     # ------------------------------------------------------------------
     # L2 convenience methods
@@ -1397,6 +1428,8 @@ class Project:
         all_clips_list = [(t, c) for t, c in self.all_clips]
         total_effects: int = sum(len(c._data.get('effects', [])) for _, c in all_clips_list)
         total_transitions: int = self.timeline.total_transition_count
+        from camtasia.timeline.clips.group import Group
+        group_count: int = sum(1 for _, c in all_clips_list if isinstance(c, Group))
         return {
             'title': self.title,
             'duration_seconds': self.duration_seconds,
@@ -1404,7 +1437,7 @@ class Project:
             'resolution': f'{self.width}x{self.height}',
             'track_count': self.track_count,
             'clip_count': self.clip_count,
-            'group_count': self.group_count,
+            'group_count': group_count,
             'effect_count': total_effects,
             'transition_count': total_transitions,
             'media_count': len(list(self.media_bin)),
@@ -1594,7 +1627,7 @@ class Project:
 
         result = _sp.run(
             ['ffmpeg', '-ss', str(timestamp_seconds), '-i', str(video_path),
-             '-frames:v', '1', '-q:v', '2', str(output_path)],
+             '-frames:v', '1', '-q:v', '2', '--', str(output_path)],
             capture_output=True, text=True,
         )
         if result.returncode != 0:
@@ -2049,6 +2082,10 @@ class Project:
 
     @property
     def _project_file(self) -> Path:
+        """Return the cached .tscproj path resolved at load time."""
+        return self._resolved_project_file
+
+    def _find_project_file(self) -> Path:
         """Locate the .tscproj JSON file within the project bundle."""
         if self.file_path.is_dir():
             for file in self.file_path.iterdir():
@@ -2834,7 +2871,7 @@ class Project:
 
         subprocess.run(
             ['ffmpeg', '-y', '-i', str(input_p), '-acodec', 'pcm_s16le',
-             '-ar', str(sample_rate), str(output_p)],
+             '-ar', str(sample_rate), '--', str(output_p)],
             capture_output=True, check=True,
         )
         return output_p
@@ -2856,7 +2893,7 @@ class Project:
             result = subprocess.run(
                 ['ffprobe', '-v', 'error', '-select_streams', 'a:0',
                  '-show_entries', 'stream=codec_name', '-of', 'csv=p=0',
-                 str(input_p)],
+                 '--', str(input_p)],
                 capture_output=True, text=True, check=True,
             )
             codec = result.stdout.strip()
@@ -2867,7 +2904,10 @@ class Project:
 
         # Convert to WAV
         wav_path = self.convert_audio_to_wav(input_p, sample_rate=sample_rate)
-        return self.import_media(wav_path)
+        try:
+            return self.import_media(wav_path)
+        finally:
+            wav_path.unlink(missing_ok=True)
 
     def build_from_screenplay_file(
         self,

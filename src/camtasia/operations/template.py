@@ -255,6 +255,19 @@ def export_camtemplate(project: Project, dest_path: str | Path) -> Path:
     return save_as_template(project, name, dest_path)
 
 
+_MAX_ZIP_ENTRY_SIZE = 100 * 1024 * 1024  # 100 MB
+
+
+def _check_zip_entry_size(zf: zipfile.ZipFile, name: str) -> None:
+    """Raise ValueError if a zip entry's uncompressed size exceeds the limit."""
+    info = zf.getinfo(name)
+    if info.file_size > _MAX_ZIP_ENTRY_SIZE:
+        raise ValueError(
+            f"Zip entry {name!r} uncompressed size ({info.file_size}) "
+            f"exceeds limit ({_MAX_ZIP_ENTRY_SIZE})"
+        )
+
+
 def _read_template(template_path: Path) -> tuple[dict[str, Any], dict[str, Any]]:
     """Read manifest and project data from a .camtemplate archive.
 
@@ -263,17 +276,20 @@ def _read_template(template_path: Path) -> tuple[dict[str, Any], dict[str, Any]]
 
     Raises:
         FileNotFoundError: If *template_path* does not exist.
-        ValueError: If the archive is not a valid pycamtasia template.
+        ValueError: If the archive is not a valid pycamtasia template,
+            or if an entry exceeds the maximum allowed size.
     """
     if not template_path.exists():
         raise FileNotFoundError(template_path)
     with zipfile.ZipFile(template_path, 'r') as zf:
         try:
+            _check_zip_entry_size(zf, 'manifest.json')
             manifest = json.loads(zf.read('manifest.json'))
         except KeyError:
             raise ValueError(f'Not a valid pycamtasia template: {template_path}') from None
         if manifest.get('format') != 'pycamtasia-template':
             raise ValueError(f'Not a valid pycamtasia template: {template_path}')
+        _check_zip_entry_size(zf, 'project.tscproj')
         project_data = json.loads(zf.read('project.tscproj'))
     return manifest, project_data
 
