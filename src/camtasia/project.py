@@ -260,6 +260,9 @@ class Project:
                 "Project file exceeds maximum nesting depth (json.loads "
                 "RecursionError); likely a recursion-bomb attack or corrupt file"
             ) from e
+        # Blank Camtasia 2023 (format 7.0) bundles can omit the empty media bin.
+        if self._data.get("version") in ("7.0", 7):
+            self._data.setdefault("sourceBin", [])
         # Structural validation — reject obviously invalid data early.
         _required: dict[str, type] = {"timeline": dict, "sourceBin": list}
         for key, expected_type in _required.items():
