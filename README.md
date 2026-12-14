@@ -32,6 +32,21 @@ pip install pycamtasia[cli]    # Command-line interface (pytsc)
 pip install pycamtasia[media]  # Media probing via pymediainfo
 ```
 
+## Add editable welcome text on Mac
+
+From this checkout, install the updated library and run the command with the same Python interpreter:
+
+```bash
+python3 -m pip install .
+python3 -m camtasia.welcome ~/Downloads/Test.cmproj
+```
+
+Open `~/Downloads/Test-welcome.cmproj` in Camtasia. The command copies the bundle
+and adds a native text callout reading “Hello, welcome to my video” on a new
+Welcome track for the first five seconds. Double-click the text to edit it.
+The original stays unchanged and the command refuses to overwrite an existing copy.
+Format 7.0 projects that omit `sourceBin` load with an empty media bin.
+
 ## Quickstart
 
 ```python
